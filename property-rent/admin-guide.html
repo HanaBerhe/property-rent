@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin Access Guide - Property Rent App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+        body {
+            background-color: #f8f9fa;
+            color: #333;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header {
+            background: linear-gradient(135deg, #9b59b6, #8e44ad);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+        .card-title {
+            font-size: 1.8rem;
+            color: #9b59b6;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        .info-group {
+            display: flex;
+            margin-bottom: 15px;
+            align-items: center;
+        }
+        .info-label {
+            font-weight: bold;
+            width: 120px;
+            color: #555;
+        }
+        .info-value {
+            flex: 1;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 1.1rem;
+        }
+        .feature-list {
+            list-style-type: none;
+        }
+        .feature-list li {
+            padding: 12px 0;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+        }
+        .feature-list li:before {
+            content: "✓";
+            color: #27ae60;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+        .steps {
+            counter-reset: step-counter;
+        }
+        .step {
+            counter-increment: step-counter;
+            margin-bottom: 20px;
+            padding-left: 50px;
+            position: relative;
+        }
+        .step:before {
+            content: counter(step-counter);
+            position: absolute;
+            left: 0;
+            top: 0;
+            background: #9b59b6;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        .step-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+            font-size: 1.1rem;
+        }
+        .note {
+            background: #fff8e1;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 0 5px 5px 0;
+        }
+        .btn {
+            display: inline-block;
+            background: #9b59b6;
+            color: white;
+            padding: 12px 25px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-weight: bold;
+            margin-top: 10px;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background 0.3s ease;
+        }
+        .btn:hover {
+            background: #8e44ad;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #777;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Admin Access Guide</h1>
+            <p>Property Rent Platform Administration</p>
+        </div>
+
+        <div class="card">
+            <h2 class="card-title">Default Admin Credentials</h2>
+            <div class="info-group">
+                <div class="info-label">Email:</div>
+                <div class="info-value">admin@example.com</div>
+            </div>
+            <div class="info-group">
+                <div class="info-label">Password:</div>
+                <div class="info-value">admin123</div>
+            </div>
+            <p style="margin-top: 15px;">
+                <button class="btn" onclick="showLoginInstructions()">How to Login</button>
+            </p>
+        </div>
+
+        <div class="card">
+            <h2 class="card-title">Admin Features</h2>
+            <ul class="feature-list">
+                <li>
+                    <div>
+                        <div class="step-title">User Management</div>
+                        <div>Create, update, and delete user accounts. Assign roles to users.</div>
+                    </div>
+                </li>
+                <li>
+                    <div>
+                        <div class="step-title">Property Oversight</div>
+                        <div>Approve or reject property listings. Monitor all available properties.</div>
+                    </div>
+                </li>
+                <li>
+                    <div>
+                        <div class="step-title">Contract Management</div>
+                        <div>View all contracts between lessors and lessees. Resolve contract issues.</div>
+                    </div>
+                </li>
+                <li>
+                    <div>
+                        <div class="step-title">Payment Monitoring</div>
+                        <div>Track all payments and financial transactions on the platform.</div>
+                    </div>
+                </li>
+                <li>
+                    <div>
+                        <div class="step-title">Dispute Resolution</div>
+                        <div>Mediate and resolve disputes between users.</div>
+                    </div>
+                </li>
+                <li>
+                    <div>
+                        <div class="step-title">System Reports</div>
+                        <div>Generate and view comprehensive reports on platform usage.</div>
+                    </div>
+                </li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <h2 class="card-title">How to Access Admin Panel</h2>
+            <ol class="steps">
+                <li class="step">
+                    <div class="step-title">Open the Application</div>
+                    <div>Navigate to the Property Rent application in your web browser.</div>
+                </li>
+                <li class="step">
+                    <div class="step-title">Login as Admin</div>
+                    <div>Click on the "Login" button and enter the admin credentials provided above.</div>
+                </li>
+                <li class="step">
+                    <div class="step-title">Access Admin Dashboard</div>
+                    <div>After successful login, you will be redirected to the Admin Dashboard.</div>
+                </li>
+                <li class="step">
+                    <div class="step-title">Use Administration Tools</div>
+                    <div>Use the various tools available in the dashboard to manage the platform.</div>
+                </li>
+            </ol>
+        </div>
+
+        <div class="note">
+            <strong>Note:</strong> For security reasons, you should change the default admin password after your first login.
+            In a production environment, admin accounts would be created by the system administrator.
+        </div>
+
+        <div class="footer">
+            <p>Property Rent Platform Administration Guide</p>
+        </div>
+    </div>
+
+    <script>
+        function showLoginInstructions() {
+            alert("1. Open the Property Rent app\n2. Click on 'Login'\n3. Enter email: admin@example.com\n4. Enter password: admin123\n5. Click 'SIGN IN'");
+        }
+    </script>
+</body>
+</html>

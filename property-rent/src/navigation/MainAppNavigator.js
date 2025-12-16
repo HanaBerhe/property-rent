@@ -1,0 +1,519 @@
+import React from 'react';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createStackNavigator } from '@react-navigation/stack';
+import { IconButton } from 'react-native-paper';
+import { getFocusedRouteNameFromRoute } from '@react-navigation/native';
+import { useSelector } from 'react-redux';
+
+// Import screens
+import HeroScreen from '../screens/HeroScreen';
+import PropertiesScreen from '../screens/main/PropertiesScreen';
+import PropertyDetailsScreen from '../screens/main/PropertyDetailsScreen';
+import AddPropertyScreen from '../screens/main/AddPropertyScreen';
+import ProfileScreen from '../screens/ProfileScreen';
+import ContractListScreen from '../screens/contracts/ContractListScreen';
+import ContractDetailsScreen from '../screens/contracts/ContractDetailsScreen';
+import CreateContractScreen from '../screens/contracts/CreateContractScreen';
+import PaymentListScreen from '../screens/payments/PaymentListScreen';
+import PaymentDetailsScreen from '../screens/payments/PaymentDetailsScreen';
+import MachineryListScreen from '../screens/machinery/MachineryListScreen';
+import MachineryDetailsScreen from '../screens/machinery/MachineryDetailsScreen';
+import AddPerformanceScreen from '../screens/machinery/AddPerformanceScreen';
+import AddMaintenanceScreen from '../screens/machinery/AddMaintenanceScreen';
+import InsuranceListScreen from '../screens/insurance/InsuranceListScreen';
+import InsuranceDetailsScreen from '../screens/insurance/InsuranceDetailsScreen';
+import AddClaimScreen from '../screens/insurance/AddClaimScreen';
+import DisputesListScreen from '../screens/disputes/DisputesListScreen';
+import DisputeDetailsScreen from '../screens/disputes/DisputeDetailsScreen';
+import AdminDisputesScreen from '../screens/disputes/AdminDisputesScreen';
+import NotificationsListScreen from '../screens/notifications/NotificationsListScreen';
+import AuditLogScreen from '../screens/audit/AuditLogScreen';
+import ReportsScreen from '../screens/reports/ReportsScreen';
+import PerformanceSheetReport from '../screens/reports/PerformanceSheetReport';
+import PaymentHistoryReport from '../screens/reports/PaymentHistoryReport';
+import WorkingHoursReport from '../screens/reports/WorkingHoursReport';
+import AdminDashboardScreen from '../screens/admin/AdminDashboardScreen';
+import UserManagementScreen from '../screens/admin/UserManagementScreen';
+import AdminGuideScreen from '../screens/admin/AdminGuideScreen';
+
+// Import role utility functions
+import { isAdmin, isLessee, isLessor } from '../utils/roleUtils';
+
+// Create navigators
+const Tab = createBottomTabNavigator();
+const Stack = createStackNavigator();
+
+// Home Stack (combines Hero and Properties)
+function HomeStack() {
+  return (
+    <Stack.Navigator>
+      <Stack.Screen 
+        name="Home" 
+        component={HeroScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="Properties" 
+        component={PropertiesScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="PropertyDetails" 
+        component={PropertyDetailsScreen} 
+        options={{ headerShown: false }} 
+      />
+    </Stack.Navigator>
+  );
+}
+
+// Properties Stack (Direct access to Properties)
+function PropertiesStack() {
+  return (
+    <Stack.Navigator>
+      <Stack.Screen 
+        name="Properties" 
+        component={PropertiesScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="PropertyDetails" 
+        component={PropertyDetailsScreen} 
+        options={{ headerShown: false }} 
+      />
+    </Stack.Navigator>
+  );
+}
+
+// Add Property Stack
+function AddPropertyStack() {
+  return (
+    <Stack.Navigator>
+      <Stack.Screen 
+        name="AddProperty" 
+        component={AddPropertyScreen} 
+        options={{ headerShown: false }} 
+      />
+    </Stack.Navigator>
+  );
+}
+
+// Profile Stack
+function ProfileStack() {
+  return (
+    <Stack.Navigator>
+      <Stack.Screen 
+        name="Profile" 
+        component={ProfileScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="AuditLog" 
+        component={AuditLogScreen} 
+        options={{ headerShown: false }} 
+      />
+    </Stack.Navigator>
+  );
+}
+
+// Contracts Stack
+function ContractsStack() {
+  return (
+    <Stack.Navigator>
+      <Stack.Screen 
+        name="ContractList" 
+        component={ContractListScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="ContractDetails" 
+        component={ContractDetailsScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="CreateContract" 
+        component={CreateContractScreen} 
+        options={{ headerShown: false }} 
+      />
+    </Stack.Navigator>
+  );
+}
+
+// Payments Stack
+function PaymentsStack() {
+  return (
+    <Stack.Navigator>
+      <Stack.Screen 
+        name="PaymentList" 
+        component={PaymentListScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="PaymentDetails" 
+        component={PaymentDetailsScreen} 
+        options={{ headerShown: false }} 
+      />
+    </Stack.Navigator>
+  );
+}
+
+// Machinery Stack
+function MachineryStack() {
+  return (
+    <Stack.Navigator>
+      <Stack.Screen 
+        name="MachineryList" 
+        component={MachineryListScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="MachineryDetails" 
+        component={MachineryDetailsScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="AddPerformance" 
+        component={AddPerformanceScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="AddMaintenance" 
+        component={AddMaintenanceScreen} 
+        options={{ headerShown: false }} 
+      />
+    </Stack.Navigator>
+  );
+}
+
+// Insurance Stack
+function InsuranceStack() {
+  return (
+    <Stack.Navigator>
+      <Stack.Screen 
+        name="InsuranceList" 
+        component={InsuranceListScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="InsuranceDetails" 
+        component={InsuranceDetailsScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="AddClaim" 
+        component={AddClaimScreen} 
+        options={{ headerShown: false }} 
+      />
+    </Stack.Navigator>
+  );
+}
+
+// Disputes Stack
+function DisputesStack() {
+  return (
+    <Stack.Navigator>
+      <Stack.Screen 
+        name="DisputesList" 
+        component={DisputesListScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="DisputeDetails" 
+        component={DisputeDetailsScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="AdminDisputes" 
+        component={AdminDisputesScreen} 
+        options={{ headerShown: false }} 
+      />
+    </Stack.Navigator>
+  );
+}
+
+// Notifications Stack
+function NotificationsStack() {
+  return (
+    <Stack.Navigator>
+      <Stack.Screen 
+        name="NotificationsList" 
+        component={NotificationsListScreen} 
+        options={{ headerShown: false }} 
+      />
+    </Stack.Navigator>
+  );
+}
+
+// Reports Stack
+function ReportsStack() {
+  return (
+    <Stack.Navigator>
+      <Stack.Screen 
+        name="Reports" 
+        component={ReportsScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="PerformanceSheetReport" 
+        component={PerformanceSheetReport} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="PaymentHistoryReport" 
+        component={PaymentHistoryReport} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="WorkingHoursReport" 
+        component={WorkingHoursReport} 
+        options={{ headerShown: false }} 
+      />
+    </Stack.Navigator>
+  );
+}
+
+// Admin Dashboard Stack
+function AdminDashboardStack() {
+  return (
+    <Stack.Navigator>
+      <Stack.Screen 
+        name="AdminDashboard" 
+        component={AdminDashboardScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="AdminGuide" 
+        component={AdminGuideScreen} 
+        options={{ headerShown: false }} 
+      />
+    </Stack.Navigator>
+  );
+}
+
+// User Management Stack
+function UserManagementStack() {
+  return (
+    <Stack.Navigator>
+      <Stack.Screen 
+        name="UserManagement" 
+        component={UserManagementScreen} 
+        options={{ headerShown: false }} 
+      />
+    </Stack.Navigator>
+  );
+}
+
+// Customer (Lessee) Tab Navigator
+function CustomerTabNavigator() {
+  return (
+    <Tab.Navigator
+      screenOptions={({ route }) => ({
+        tabBarIcon: ({ focused, color, size }) => {
+          let iconName;
+          
+          if (route.name === 'HomeTab') {
+            iconName = 'home';
+          } else if (route.name === 'AddPropertyTab') {
+            iconName = 'plus-circle';
+          } else if (route.name === 'PropertiesTab') {
+            iconName = 'view-list';
+          } else if (route.name === 'ProfileTab') {
+            iconName = 'account';
+          }
+          
+          return (
+            <IconButton
+              icon={iconName}
+              size={size}
+              iconColor={color}
+            />
+          );
+        },
+        tabBarActiveTintColor: '#9b59b6',
+        tabBarInactiveTintColor: 'gray',
+        headerShown: false,
+        tabBarStyle: {
+          backgroundColor: 'white',
+          paddingBottom: 5,
+          paddingTop: 5,
+          height: 60,
+        },
+        tabBarItemStyle: {
+          paddingBottom: 5,
+          paddingTop: 5,
+        }
+      })}
+    >
+      <Tab.Screen 
+        name="HomeTab" 
+        component={HomeStack} 
+        options={{ 
+          title: 'Home',
+          tabBarTestID: 'home-tab'
+        }} 
+      />
+      <Tab.Screen 
+        name="AddPropertyTab" 
+        component={AddPropertyStack} 
+        options={{ 
+          title: 'Add Property',
+          tabBarTestID: 'add-property-tab'
+        }} 
+      />
+      <Tab.Screen 
+        name="PropertiesTab" 
+        component={PropertiesStack} 
+        options={{ 
+          title: 'Properties',
+          tabBarTestID: 'properties-tab'
+        }} 
+      />
+      <Tab.Screen 
+        name="ProfileTab" 
+        component={ProfileStack} 
+        options={{ 
+          title: 'Profile',
+          tabBarTestID: 'profile-tab'
+        }} 
+      />
+    </Tab.Navigator>
+  );
+}
+
+// Admin Tab Navigator - Simplified for admin-only functionality
+function AdminTabNavigator() {
+  return (
+    <Tab.Navigator
+      screenOptions={({ route }) => ({
+        tabBarIcon: ({ focused, color, size }) => {
+          let iconName;
+          
+          if (route.name === 'AdminDashboardTab') {
+            iconName = 'view-dashboard';
+          } else if (route.name === 'PropertiesTab') {
+            iconName = 'view-list';
+          } else if (route.name === 'ProfileTab') {
+            iconName = 'account';
+          } else if (route.name === 'ContractsTab') {
+            iconName = 'file-document';
+          } else if (route.name === 'PaymentsTab') {
+            iconName = 'currency-usd';
+          } else if (route.name === 'MachineryTab') {
+            iconName = 'tools';
+          } else if (route.name === 'NotificationsTab') {
+            iconName = 'bell';
+          } else if (route.name === 'ReportsTab') {
+            iconName = 'chart-bar';
+          } else if (route.name === 'UserManagementTab') {
+            iconName = 'account-multiple';
+          }
+          
+          return (
+            <IconButton
+              icon={iconName}
+              size={size}
+              iconColor={color}
+            />
+          );
+        },
+        tabBarActiveTintColor: '#9b59b6',
+        tabBarInactiveTintColor: 'gray',
+        headerShown: false,
+        tabBarStyle: {
+          backgroundColor: 'white',
+          paddingBottom: 5,
+          paddingTop: 5,
+          height: 60,
+        },
+        tabBarItemStyle: {
+          paddingBottom: 5,
+          paddingTop: 5,
+        }
+      })}
+    >
+      <Tab.Screen 
+        name="AdminDashboardTab" 
+        component={AdminDashboardStack} 
+        options={{ 
+          title: 'Dashboard',
+          tabBarTestID: 'dashboard-tab'
+        }} 
+      />
+      <Tab.Screen 
+        name="PropertiesTab" 
+        component={PropertiesStack} 
+        options={{ 
+          title: 'Properties',
+          tabBarTestID: 'properties-tab'
+        }} 
+      />
+      <Tab.Screen 
+        name="ProfileTab" 
+        component={ProfileStack} 
+        options={{ 
+          title: 'Profile',
+          tabBarTestID: 'profile-tab'
+        }} 
+      />
+      <Tab.Screen 
+        name="ContractsTab" 
+        component={ContractsStack} 
+        options={{ 
+          title: 'Contracts',
+          tabBarTestID: 'contracts-tab'
+        }} 
+      />
+      <Tab.Screen 
+        name="PaymentsTab" 
+        component={PaymentsStack} 
+        options={{ 
+          title: 'Payments',
+          tabBarTestID: 'payments-tab'
+        }} 
+      />
+      <Tab.Screen 
+        name="MachineryTab" 
+        component={MachineryStack} 
+        options={{ 
+          title: 'Machinery',
+          tabBarTestID: 'machinery-tab'
+        }} 
+      />
+      <Tab.Screen 
+        name="NotificationsTab" 
+        component={NotificationsStack} 
+        options={{ 
+          title: 'Notifications',
+          tabBarTestID: 'notifications-tab'
+        }} 
+      />
+      <Tab.Screen 
+        name="ReportsTab" 
+        component={ReportsStack} 
+        options={{ 
+          title: 'Reports',
+          tabBarTestID: 'reports-tab'
+        }} 
+      />
+      <Tab.Screen 
+        name="UserManagementTab" 
+        component={UserManagementStack} 
+        options={{ 
+          title: 'Users',
+          tabBarTestID: 'users-tab'
+        }} 
+      />
+    </Tab.Navigator>
+  );
+}
+
+// Main App Navigator with Role-Based Routing
+export default function MainAppNavigator() {
+  const { userInfo } = useSelector(state => state.user);
+  
+  // Determine which navigator to show based on user role
+  if (isAdmin(userInfo)) {
+    return <AdminTabNavigator />;
+  } else {
+    return <CustomerTabNavigator />;
+  }
+}
