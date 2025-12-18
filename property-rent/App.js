@@ -8,6 +8,7 @@ import HeroScreen from './src/screens/HeroScreen';
 import LoginScreen from './src/screens/LoginScreen';
 import MainAppNavigator from './src/navigation/MainAppNavigator';
 import { getCurrentUser } from './src/services/authService';
+import { logoutUser } from './src/services/authService'; // Add this import
 
 const Stack = createStackNavigator();
 
@@ -16,7 +17,8 @@ export default function App() {
     // Check if user is already logged in
     const loadCurrentUser = async () => {
       try {
-        // Clear user state on app start to ensure logged-out state
+        // Force logout on app start to ensure logged-out state
+        await logoutUser();
         store.dispatch(clearUser());
         
         const user = await getCurrentUser();

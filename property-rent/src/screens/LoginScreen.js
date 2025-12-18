@@ -103,13 +103,25 @@ const LoginScreen = ({ navigation }) => {
         const result = await registerUser({ email, password, fullName, role: USER_ROLES.LESSEE });
         console.log('Registration result:', result);
         if (result.success) {
-          // Ensure consistent user data structure
-          const userData = {
-            ...result.user,
-            name: result.user.fullName, // Add name alias for compatibility
-          };
-          dispatch(setUser(userData));
-          navigation.navigate('MainApp');
+          // Show success message and switch back to login form
+          // Don't automatically log in - let user login manually
+          Alert.alert(
+            'Registration Successful', 
+            'Your account has been created. Please login with your credentials.',
+            [
+              {
+                text: 'OK',
+                onPress: () => {
+                  // Switch to login form
+                  setIsLogin(true);
+                  // Clear form fields
+                  setFullName('');
+                  setPassword('');
+                  setConfirmPassword('');
+                }
+              }
+            ]
+          );
         } else {
           Alert.alert('Registration Failed', result.error);
         }

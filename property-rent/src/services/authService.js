@@ -82,8 +82,8 @@ export const registerUser = async (userData) => {
     users[email] = newUser;
     await AsyncStorage.setItem(USERS_KEY, JSON.stringify(users));
     
-    // Also save as current user
-    await AsyncStorage.setItem(CURRENT_USER_KEY, JSON.stringify(newUser));
+    // Don't automatically save as current user - let user login manually
+    // This ensures the app starts in logged-out state
     
     return { success: true, user: newUser };
   } catch (error) {
