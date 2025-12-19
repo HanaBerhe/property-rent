@@ -78,12 +78,17 @@ const LoginScreen = ({ navigation }) => {
       } catch (error) {
         console.log('Login error:', error);
         Alert.alert('Error', 'An unexpected error occurred. Please try again.');
+      } finally {
+        // Always reset loading state
+        setIsLoading(false);
       }
     } else {
       // Registration validation
+      console.log('Registration form submitted');
       console.log('Registration attempt with:', { fullName, email, password, confirmPassword });
       
       if (!fullName || !email || !password || !confirmPassword) {
+        console.log('Registration validation failed: missing fields');
         Alert.alert('Error', 'Please fill in all fields');
         setIsLoading(false);
         return;
@@ -93,16 +98,19 @@ const LoginScreen = ({ navigation }) => {
       // Any password is now acceptable
       
       if (password !== confirmPassword) {
+        console.log('Registration validation failed: passwords do not match');
         Alert.alert('Error', 'Passwords do not match');
         setIsLoading(false);
         return;
       }
       
+      console.log('Registration validation passed, calling registerUser');
       try {
         // For simplicity, all new users are registered as Lessees
         const result = await registerUser({ email, password, fullName, role: USER_ROLES.LESSEE });
         console.log('Registration result:', result);
         if (result.success) {
+          console.log('Registration successful');
           // Show success message and switch back to login form
           // Don't automatically log in - let user login manually
           Alert.alert(
@@ -123,19 +131,28 @@ const LoginScreen = ({ navigation }) => {
             ]
           );
         } else {
+          console.log('Registration failed:', result.error);
           Alert.alert('Registration Failed', result.error);
         }
       } catch (error) {
         console.log('Registration error:', error);
         Alert.alert('Error', 'An unexpected error occurred. Please try again.');
+      } finally {
+        // Always reset loading state
+        setIsLoading(false);
       }
     }
-    
-    setIsLoading(false);
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView 
+      contentContainerStyle={styles.container}
+      keyboardShouldPersistTaps="handled"
+      scrollEnabled={true}
+      showsVerticalScrollIndicator={true}
+      bounces={true}
+      overScrollMode="always"
+    >
       <View style={styles.content}>
         <Text style={styles.title}>{isLogin ? 'Welcome Back' : 'Create Account'}</Text>
         <Text style={styles.subtitle}>
@@ -274,10 +291,13 @@ const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
     backgroundColor: colors.background,
+    justifyContent: 'center',
+    paddingVertical: 40,
   },
   content: {
     padding: 20,
     paddingTop: 40,
+    paddingBottom: 60,
   },
   title: {
     fontSize: 28,

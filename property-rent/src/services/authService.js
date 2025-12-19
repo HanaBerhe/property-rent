@@ -52,19 +52,23 @@ const initializeUsers = async () => {
 // Register a new user
 export const registerUser = async (userData) => {
   try {
-    // Only initialize users if no users exist
+    console.log('Registering user with data:', userData);
+    
+    // Check if users already exist
     const existingUsers = await AsyncStorage.getItem(USERS_KEY);
-    if (!existingUsers) {
-      await initializeUsers();
-    }
+    console.log('Existing users:', existingUsers);
+    
+    // We don't need to call initializeUsers here since we're registering a new user
     
     const { email, password, fullName, role } = userData;
     
-    // Check if user already exists
-    const usersJson = await AsyncStorage.getItem(USERS_KEY);
-    const users = usersJson ? JSON.parse(usersJson) : {};
+    // Parse existing users or create empty object
+    const users = existingUsers ? JSON.parse(existingUsers) : {};
+    console.log('Current users list:', users);
     
+    // Check if user already exists
     if (users[email]) {
+      console.log('User already exists with email:', email);
       throw new Error('User with this email already exists');
     }
     
@@ -79,8 +83,10 @@ export const registerUser = async (userData) => {
       role: role || 'Lessee' // Use provided role or default to Lessee
     };
     
+    console.log('Creating new user:', newUser);
     users[email] = newUser;
     await AsyncStorage.setItem(USERS_KEY, JSON.stringify(users));
+    console.log('User saved successfully');
     
     // Don't automatically save as current user - let user login manually
     // This ensures the app starts in logged-out state

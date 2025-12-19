@@ -5,6 +5,9 @@ import {
   StyleSheet,
   ScrollView,
   TextInput,
+  TouchableOpacity,
+  Alert,
+  Platform,
 } from 'react-native';
 import { useDispatch } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
@@ -17,6 +20,23 @@ import HomeButton from '../../components/ui/HomeButton';
 const AddPropertyScreen = () => {
   const navigation = useNavigation();
   const dispatch = useDispatch();
+  const [showTypeDropdown, setShowTypeDropdown] = useState(false);
+  const [showAvailabilityDropdown, setShowAvailabilityDropdown] = useState(false);
+  const [selectedFileName, setSelectedFileName] = useState('');
+
+  const propertyTypes = [
+    { label: 'Vehicle', value: 'vehicle' },
+    { label: 'Agricultural Equipment', value: 'agricultural_equipment' },
+    { label: 'Construction Equipment', value: 'construction_equipment' },
+    { label: 'Machinery', value: 'machinery' }
+  ];
+  
+  const availabilityOptions = [
+    { label: 'Available', value: 'available' },
+    { label: 'Rented', value: 'rented' },
+    { label: 'Maintenance', value: 'maintenance' }
+  ];
+
   const [propertyData, setPropertyData] = useState({
     name: '',
     type: '',
@@ -33,10 +53,36 @@ const AddPropertyScreen = () => {
     });
   };
 
+  const handleFileSelection = () => {
+    // Simulate file selection
+    Alert.prompt(
+      'Select Image File',
+      'Enter the name of the image file you would like to select (e.g., my_property.jpg):',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Select',
+          onPress: (fileName) => {
+            if (fileName) {
+              setSelectedFileName(fileName);
+              Alert.alert('File Selected', `You have selected: ${fileName}`);
+            } else {
+              Alert.alert('No File Selected', 'Please enter a file name.');
+            }
+          },
+        },
+      ],
+      'plain-text'
+    );
+  };
+
   const handleSubmit = () => {
     // Validate form
     if (!propertyData.name || !propertyData.type || !propertyData.price || !propertyData.location) {
-      alert('Please fill in all required fields');
+      Alert.alert('Missing Information', 'Please fill in all required fields');
       return;
     }
 
@@ -64,10 +110,19 @@ const AddPropertyScreen = () => {
       availability: 'available',
       location: '',
     });
+    setSelectedFileName('');
 
-    // Show success message and navigate back
-    alert('Property added successfully! It will be reviewed by our team.');
-    navigation.goBack();
+    // Show success message and navigate to Properties page
+    Alert.alert(
+      'Property Added', 
+      'Property added successfully! It will be reviewed by our team.',
+      [
+        {
+          text: 'OK',
+          onPress: () => navigation.navigate('Properties')
+        }
+      ]
+    );
   };
 
   return (
@@ -93,32 +148,69 @@ const AddPropertyScreen = () => {
         {/* Property Type */}
         <View style={styles.formGroup}>
           <Text style={styles.label}>Property Type *</Text>
-          <View style={styles.selectContainer}>
+          <TouchableOpacity 
+            style={styles.selectContainer}
+            onPress={() => setShowTypeDropdown(!showTypeDropdown)}
+          >
             <TextInput
               style={styles.select}
               placeholder="Select property type"
-              value={propertyData.type}
-              onChangeText={(value) => handleInputChange('type', value)}
+              value={propertyTypes.find(type => type.value === propertyData.type)?.label || ''}
+              editable={false}
+              pointerEvents="none"
             />
-          </View>
+            <View style={styles.arrowContainer}>
+              <Text style={styles.arrow}>▼</Text>
+            </View>
+          </TouchableOpacity>
+          
+          {/* Dropdown for Property Types */}
+          {showTypeDropdown && (
+            <View style={styles.dropdown}>
+              {propertyTypes.map((type) => (
+                <TouchableOpacity
+                  key={type.value}
+                  style={styles.dropdownItem}
+                  onPress={() => {
+                    handleInputChange('type', type.value);
+                    setShowTypeDropdown(false);
+                  }}
+                >
+                  <Text style={styles.dropdownItemText}>{type.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
         </View>
         
         {/* Upload Area */}
         <View style={styles.formGroup}>
           <Text style={styles.label}>Upload Images</Text>
-          <View 
-            style={styles.uploadArea}
-            onPress={() => alert('In a real app, this would open a file picker for image uploads.')}
-          >
+          <View style={styles.uploadArea}>
             <IconButton 
               icon="cloud-upload" 
               size={40} 
               iconColor={colors.primary} 
             />
             <Text style={styles.uploadText}>Drag & drop images here or click to browse</Text>
+            
+            {/* Display selected file name if available */}
+            {selectedFileName ? (
+              <View style={styles.fileInfoContainer}>
+                <Text style={styles.selectedFileText}>Selected: {selectedFileName}</Text>
+                <TouchableOpacity 
+                  style={styles.removeFileButton}
+                  onPress={() => setSelectedFileName('')}
+                >
+                  <Text style={styles.removeFileText}>Remove</Text>
+                </TouchableOpacity>
+              </View>
+            ) : null}
+            
+            <Text style={styles.noteText}>Note: Actual image upload will be implemented in the full version</Text>
             <CustomButton 
               title="Browse Files" 
-              onPress={() => alert('In a real app, this would open a file picker for image uploads.')}
+              onPress={handleFileSelection}
               style={styles.browseButton}
             />
           </View>
@@ -152,14 +244,39 @@ const AddPropertyScreen = () => {
           
           <View style={[styles.formGroup, styles.halfWidth]}>
             <Text style={styles.label}>Availability *</Text>
-            <View style={styles.selectContainer}>
+            <TouchableOpacity 
+              style={styles.selectContainer}
+              onPress={() => setShowAvailabilityDropdown(!showAvailabilityDropdown)}
+            >
               <TextInput
                 style={styles.select}
                 placeholder="Select availability"
-                value={propertyData.availability}
-                onChangeText={(value) => handleInputChange('availability', value)}
+                value={availabilityOptions.find(option => option.value === propertyData.availability)?.label || ''}
+                editable={false}
+                pointerEvents="none"
               />
-            </View>
+              <View style={styles.arrowContainer}>
+                <Text style={styles.arrow}>▼</Text>
+              </View>
+            </TouchableOpacity>
+            
+            {/* Dropdown for Availability Options */}
+            {showAvailabilityDropdown && (
+              <View style={styles.dropdown}>
+                {availabilityOptions.map((option) => (
+                  <TouchableOpacity
+                    key={option.value}
+                    style={styles.dropdownItem}
+                    onPress={() => {
+                      handleInputChange('availability', option.value);
+                      setShowAvailabilityDropdown(false);
+                    }}
+                  >
+                    <Text style={styles.dropdownItemText}>{option.label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
           </View>
         </View>
         
@@ -209,9 +326,13 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.05,
     shadowRadius: 15,
+    // Ensure the container can overflow for dropdowns
+    overflow: 'visible',
   },
   formGroup: {
     marginBottom: 20,
+    // Ensure form groups can overflow for dropdowns
+    overflow: 'visible',
   },
   label: {
     fontSize: 16,
@@ -236,18 +357,83 @@ const styles = StyleSheet.create({
     borderColor: '#ddd',
     borderRadius: 8,
     backgroundColor: colors.white,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    // Ensure the container can overflow for dropdowns
+    overflow: 'visible',
   },
   select: {
+    flex: 1,
     padding: 12,
     fontSize: 16,
     color: colors.text,
+  },
+  arrowContainer: {
+    padding: 12,
+  },
+  arrow: {
+    fontSize: 16,
+    color: colors.textSecondary,
+  },
+  dropdown: {
+    position: 'absolute',
+    // Position dropdown above the input field
+    bottom: '100%',
+    left: 0,
+    right: 0,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 8,
+    zIndex: 1000,
+    maxHeight: 200,
+    elevation: 5,
+    shadowColor: colors.black,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 5,
+    // Add margin to separate from input field
+    marginBottom: 5,
+  },
+  dropdownItem: {
+    padding: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+  },
+  dropdownItemText: {
+    fontSize: 16,
+    color: colors.text,
+  },
+  fileInfoContainer: {
+    alignItems: 'center',
+    marginBottom: 10,
+    padding: 10,
+    backgroundColor: '#f0f0f0', // Using a light gray instead of undefined lightBackground
+    borderRadius: 5,
+    width: '100%',
+  },
+  selectedFileText: {
+    fontSize: 14,
+    color: colors.text,
+    marginBottom: 5,
+  },
+  removeFileButton: {
+    padding: 5,
+    backgroundColor: colors.danger,
+    borderRadius: 3,
+  },
+  removeFileText: {
+    color: colors.white,
+    fontSize: 12,
+    fontWeight: 'bold',
   },
   uploadArea: {
     borderWidth: 2,
     borderColor: colors.primary,
     borderStyle: 'dashed',
     borderRadius: 10,
-    padding: 30,
+    padding: 20,
     alignItems: 'center',
     backgroundColor: '#f5eef8',
   },
@@ -255,6 +441,13 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.textSecondary,
     marginVertical: 15,
+    textAlign: 'center',
+  },
+  noteText: {
+    fontSize: 14,
+    color: colors.textSecondary,
+    fontStyle: 'italic',
+    marginBottom: 15,
     textAlign: 'center',
   },
   browseButton: {
