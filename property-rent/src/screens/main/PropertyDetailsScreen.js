@@ -5,6 +5,7 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  Image,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { IconButton } from 'react-native-paper';
@@ -28,6 +29,19 @@ const PropertyDetailsScreen = () => {
   const isMachinery = property.machineryDetails !== undefined;
   const machineryDetails = property.machineryDetails;
 
+  // Check if the image is a URI (local file path) or an icon name
+  // More comprehensive detection for various URI formats
+  const isImageUri = property.image && (
+    property.image.startsWith('file:') || 
+    property.image.startsWith('http') || 
+    property.image.startsWith('data:image') ||
+    property.image.includes('.') ||
+    property.image.includes('_') ||
+    property.image.length > 10 // Assume longer strings are likely URIs
+  ) && property.image !== 'home' && property.image !== 'truck' && 
+      property.image !== 'tools' && property.image !== 'tractor' && 
+      property.image !== 'car'; // Exclude known icon names
+
   return (
     <ScrollView style={styles.container}>
       {/* Back Button for all property types */}
@@ -43,12 +57,22 @@ const PropertyDetailsScreen = () => {
       </TouchableOpacity>
       
       {/* Property Image */}
-      <View style={[styles.image, { backgroundColor: colors.primary }]}>
-        <IconButton 
-          icon={property.image} 
-          size={80} 
-          iconColor={colors.white} 
-        />
+      <View style={[styles.image, { backgroundColor: isImageUri ? 'transparent' : colors.primary }]}>
+        {isImageUri ? (
+          // Display actual image if it's a URI
+          <Image 
+            source={{ uri: property.image }} 
+            style={styles.propertyImage}
+            resizeMode="cover"
+          />
+        ) : (
+          // Display icon if it's an icon name
+          <IconButton 
+            icon={property.image} 
+            size={80} 
+            iconColor={colors.white} 
+          />
+        )}
       </View>
       
       {/* Property Details */}
@@ -177,6 +201,10 @@ const styles = StyleSheet.create({
     height: 300,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  propertyImage: {
+    width: '100%',
+    height: '100%',
   },
   detailsContainer: {
     padding: 20,
