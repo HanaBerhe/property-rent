@@ -8,10 +8,12 @@ import {
   TouchableOpacity,
   Alert,
   Platform,
+  Image,
 } from 'react-native';
 import { useDispatch } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 import { IconButton } from 'react-native-paper';
+import * as ImagePicker from 'expo-image-picker';
 import colors from '../../themes/colors';
 import CustomButton from '../../components/ui/CustomButton';
 import { addProperty } from '../../store/slices/propertiesSlice';
@@ -22,7 +24,7 @@ const AddPropertyScreen = () => {
   const dispatch = useDispatch();
   const [showTypeDropdown, setShowTypeDropdown] = useState(false);
   const [showAvailabilityDropdown, setShowAvailabilityDropdown] = useState(false);
-  const [selectedFileName, setSelectedFileName] = useState('');
+  const [imageUri, setImageUri] = useState(null);
 
   const propertyTypes = [
     { label: 'Vehicle', value: 'vehicle' },
@@ -53,36 +55,78 @@ const AddPropertyScreen = () => {
     });
   };
 
-  const handleFileSelection = () => {
-    // Simulate file selection
-    Alert.prompt(
-      'Select Image File',
-      'Enter the name of the image file you would like to select (e.g., my_property.jpg):',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Select',
-          onPress: (fileName) => {
-            if (fileName) {
-              setSelectedFileName(fileName);
-              Alert.alert('File Selected', `You have selected: ${fileName}`);
-            } else {
-              Alert.alert('No File Selected', 'Please enter a file name.');
-            }
-          },
-        },
-      ],
-      'plain-text'
-    );
+  const pickImage = async () => {
+    // Request permission to access media library
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission needed', 'Sorry, we need camera roll permissions to make this work!');
+      return;
+    }
+
+    // Launch image picker
+    let result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [4, 3],
+      quality: 1,
+    });
+
+    console.log('Image picker result:', result);
+
+    if (!result.canceled) {
+      setImageUri(result.assets[0].uri);
+      Alert.alert('Success', 'Image selected successfully!');
+    }
+  };
+
+  const takePhoto = async () => {
+    // Request permission to access camera
+    const { status } = await ImagePicker.requestCameraPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission needed', 'Sorry, we need camera permissions to make this work!');
+      return;
+    }
+
+    // Launch camera
+    let result = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      aspect: [4, 3],
+      quality: 1,
+    });
+
+    console.log('Camera result:', result);
+
+    if (!result.canceled) {
+      setImageUri(result.assets[0].uri);
+      Alert.alert('Success', 'Photo taken successfully!');
+    }
   };
 
   const handleSubmit = () => {
     // Validate form
-    if (!propertyData.name || !propertyData.type || !propertyData.price || !propertyData.location) {
-      Alert.alert('Missing Information', 'Please fill in all required fields');
+    if (!propertyData.name) {
+      Alert.alert('Missing Information', 'Please enter property name');
+      return;
+    }
+    
+    if (!propertyData.type) {
+      Alert.alert('Missing Information', 'Please select property type');
+      return;
+    }
+    
+    if (!propertyData.price) {
+      Alert.alert('Missing Information', 'Please enter daily rate');
+      return;
+    }
+    
+    if (!propertyData.location) {
+      Alert.alert('Missing Information', 'Please enter property location');
+      return;
+    }
+
+    // Validate price is a number
+    if (isNaN(propertyData.price)) {
+      Alert.alert('Invalid Input', 'Please enter a valid number for daily rate');
       return;
     }
 
@@ -94,7 +138,7 @@ const AddPropertyScreen = () => {
       location: propertyData.location,
       type: propertyData.type,
       price: parseFloat(propertyData.price),
-      image: 'home', // Default image
+      image: imageUri || 'home', // Use selected image or default icon
       featured: false,
     };
 
@@ -110,7 +154,7 @@ const AddPropertyScreen = () => {
       availability: 'available',
       location: '',
     });
-    setSelectedFileName('');
+    setImageUri(null);
 
     // Show success message and navigate to Properties page
     Alert.alert(
@@ -186,6 +230,20 @@ const AddPropertyScreen = () => {
         {/* Upload Area */}
         <View style={styles.formGroup}>
           <Text style={styles.label}>Upload Images</Text>
+          
+          {/* Display selected image if available */}
+          {imageUri && (
+            <View style={styles.imagePreviewContainer}>
+              <Image source={{ uri: imageUri }} style={styles.imagePreview} />
+              <TouchableOpacity 
+                style={styles.removeImageButton}
+                onPress={() => setImageUri(null)}
+              >
+                <Text style={styles.removeImageText}>Remove</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+          
           <View style={styles.uploadArea}>
             <IconButton 
               icon="cloud-upload" 
@@ -194,25 +252,18 @@ const AddPropertyScreen = () => {
             />
             <Text style={styles.uploadText}>Drag & drop images here or click to browse</Text>
             
-            {/* Display selected file name if available */}
-            {selectedFileName ? (
-              <View style={styles.fileInfoContainer}>
-                <Text style={styles.selectedFileText}>Selected: {selectedFileName}</Text>
-                <TouchableOpacity 
-                  style={styles.removeFileButton}
-                  onPress={() => setSelectedFileName('')}
-                >
-                  <Text style={styles.removeFileText}>Remove</Text>
-                </TouchableOpacity>
-              </View>
-            ) : null}
-            
-            <Text style={styles.noteText}>Note: Actual image upload will be implemented in the full version</Text>
-            <CustomButton 
-              title="Browse Files" 
-              onPress={handleFileSelection}
-              style={styles.browseButton}
-            />
+            <View style={styles.buttonRow}>
+              <CustomButton 
+                title="Browse Files" 
+                onPress={pickImage}
+                style={styles.browseButton}
+              />
+              <CustomButton 
+                title="Take Photo" 
+                onPress={takePhoto}
+                style={[styles.browseButton, styles.cameraButton]}
+              />
+            </View>
           </View>
         </View>
         
@@ -405,27 +456,24 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.text,
   },
-  fileInfoContainer: {
+  imagePreviewContainer: {
     alignItems: 'center',
-    marginBottom: 10,
-    padding: 10,
-    backgroundColor: '#f0f0f0', // Using a light gray instead of undefined lightBackground
-    borderRadius: 5,
-    width: '100%',
+    marginBottom: 15,
   },
-  selectedFileText: {
-    fontSize: 14,
-    color: colors.text,
-    marginBottom: 5,
+  imagePreview: {
+    width: 200,
+    height: 150,
+    resizeMode: 'cover',
+    borderRadius: 8,
   },
-  removeFileButton: {
-    padding: 5,
+  removeImageButton: {
+    marginTop: 10,
+    padding: 8,
     backgroundColor: colors.danger,
-    borderRadius: 3,
+    borderRadius: 5,
   },
-  removeFileText: {
+  removeImageText: {
     color: colors.white,
-    fontSize: 12,
     fontWeight: 'bold',
   },
   uploadArea: {
@@ -443,15 +491,18 @@ const styles = StyleSheet.create({
     marginVertical: 15,
     textAlign: 'center',
   },
-  noteText: {
-    fontSize: 14,
-    color: colors.textSecondary,
-    fontStyle: 'italic',
-    marginBottom: 15,
-    textAlign: 'center',
+  buttonRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: '100%',
+    marginTop: 10,
   },
   browseButton: {
-    minWidth: 120,
+    flex: 1,
+    marginHorizontal: 5,
+  },
+  cameraButton: {
+    backgroundColor: colors.secondary,
   },
   formRow: {
     flexDirection: 'row',

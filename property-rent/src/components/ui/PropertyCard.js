@@ -1,18 +1,31 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { IconButton } from 'react-native-paper';
 import colors from '../../themes/colors';
 import CustomButton from './CustomButton';
 
 const PropertyCard = ({ property, onRent, onViewDetails }) => {
+  // Check if the image is a URI (local file path) or an icon name
+  const isImageUri = property.image && (property.image.startsWith('file:') || property.image.startsWith('http') || property.image.includes('.'));
+  
   return (
     <View style={styles.card}>
       <View style={[styles.image, { backgroundColor: colors.primary }]}>
-        <IconButton 
-          icon={property.image} 
-          size={40} 
-          iconColor={colors.white} 
-        />
+        {isImageUri ? (
+          // Display actual image if it's a URI
+          <Image 
+            source={{ uri: property.image }} 
+            style={styles.propertyImage}
+            resizeMode="cover"
+          />
+        ) : (
+          // Display icon if it's an icon name
+          <IconButton 
+            icon={property.image || 'home'} 
+            size={40} 
+            iconColor={colors.white} 
+          />
+        )}
       </View>
       
       <View style={styles.details}>
@@ -74,6 +87,10 @@ const styles = StyleSheet.create({
     height: 180,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  propertyImage: {
+    width: '100%',
+    height: '100%',
   },
   details: {
     padding: 20,
