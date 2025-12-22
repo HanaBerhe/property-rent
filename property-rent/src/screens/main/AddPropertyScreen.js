@@ -10,7 +10,7 @@ import {
   Platform,
   Image,
 } from 'react-native';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 import { IconButton } from 'react-native-paper';
 import * as ImagePicker from 'expo-image-picker';
@@ -22,6 +22,7 @@ import HomeButton from '../../components/ui/HomeButton';
 const AddPropertyScreen = () => {
   const navigation = useNavigation();
   const dispatch = useDispatch();
+  const { userInfo } = useSelector(state => state.user);
   const [showTypeDropdown, setShowTypeDropdown] = useState(false);
   const [showAvailabilityDropdown, setShowAvailabilityDropdown] = useState(false);
   const [imageUri, setImageUri] = useState(null);
@@ -130,11 +131,14 @@ const AddPropertyScreen = () => {
       return;
     }
 
+    // Get user's full name or email if not available
+    const ownerName = userInfo?.fullName || userInfo?.name || userInfo?.email || 'Unknown User';
+
     // Create new property object
     const newProperty = {
       id: Date.now(), // Simple ID generation
       name: propertyData.name,
-      owner: 'John Doe', // Would come from user data in real app
+      owner: ownerName, // Use actual user's name instead of hardcoded "John Doe"
       location: propertyData.location,
       type: propertyData.type,
       price: parseFloat(propertyData.price),
