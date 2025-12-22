@@ -5,12 +5,26 @@ import colors from '../../themes/colors';
 import CustomButton from './CustomButton';
 
 const PropertyCard = ({ property, onRent, onViewDetails }) => {
-  // Check if the image is a URI (local file path) or an icon name
-  const isImageUri = property.image && (property.image.startsWith('file:') || property.image.startsWith('http') || property.image.includes('.'));
+  // Improved check for image URIs with better debugging
+  console.log('Property image data:', property.image);
+  
+  // More comprehensive detection for various URI formats
+  const isImageUri = property.image && (
+    property.image.startsWith('file:') || 
+    property.image.startsWith('http') || 
+    property.image.startsWith('data:image') ||
+    property.image.includes('.') ||
+    property.image.includes('_') ||
+    property.image.length > 10 // Assume longer strings are likely URIs
+  ) && property.image !== 'home' && property.image !== 'truck' && 
+      property.image !== 'tools' && property.image !== 'tractor' && 
+      property.image !== 'car'; // Exclude known icon names
+  
+  console.log('Is image URI:', isImageUri);
   
   return (
     <View style={styles.card}>
-      <View style={[styles.image, { backgroundColor: colors.primary }]}>
+      <View style={[styles.image, { backgroundColor: isImageUri ? 'transparent' : colors.primary }]}>
         {isImageUri ? (
           // Display actual image if it's a URI
           <Image 
