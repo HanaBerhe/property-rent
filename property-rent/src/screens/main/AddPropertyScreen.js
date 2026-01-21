@@ -64,12 +64,13 @@ const AddPropertyScreen = () => {
       return;
     }
 
-    // Launch image picker
+    // Launch image picker with enhanced options
     let result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
       aspect: [4, 3],
       quality: 1,
+      base64: false, // We don't need base64 encoding
     });
 
     console.log('Image picker result:', result);
@@ -88,11 +89,13 @@ const AddPropertyScreen = () => {
       return;
     }
 
-    // Launch camera
+    // Launch camera with enhanced options
     let result = await ImagePicker.launchCameraAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
       aspect: [4, 3],
       quality: 1,
+      base64: false, // We don't need base64 encoding
     });
 
     console.log('Camera result:', result);

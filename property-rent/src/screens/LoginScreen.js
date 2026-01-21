@@ -115,7 +115,7 @@ const LoginScreen = ({ navigation }) => {
           // Don't automatically log in - let user login manually
           Alert.alert(
             'Registration Successful', 
-            'Your account has been created. Please login with your credentials.',
+            'You have successfully signed up! Your account has been created. The form has been cleared for another registration.',
             [
               {
                 text: 'OK',
@@ -124,6 +124,7 @@ const LoginScreen = ({ navigation }) => {
                   setIsLogin(true);
                   // Clear form fields
                   setFullName('');
+                  setEmail('');
                   setPassword('');
                   setConfirmPassword('');
                 }
@@ -140,18 +141,26 @@ const LoginScreen = ({ navigation }) => {
       } finally {
         // Always reset loading state
         setIsLoading(false);
+        // Clear form fields after registration attempt (success or failure)
+        if (!isLogin) {
+          setFullName('');
+          setEmail('');
+          setPassword('');
+          setConfirmPassword('');
+        }
       }
     }
   };
 
   return (
     <ScrollView 
-      contentContainerStyle={styles.container}
+      style={styles.container}
       keyboardShouldPersistTaps="handled"
       scrollEnabled={true}
       showsVerticalScrollIndicator={true}
       bounces={true}
       overScrollMode="always"
+      automaticallyAdjustKeyboardInsets={true}
     >
       <View style={styles.content}>
         <Text style={styles.title}>{isLogin ? 'Welcome Back' : 'Create Account'}</Text>
@@ -289,9 +298,8 @@ const LoginScreen = ({ navigation }) => {
 
 const styles = StyleSheet.create({
   container: {
-    flexGrow: 1,
+    flex: 1,
     backgroundColor: colors.background,
-    justifyContent: 'center',
     paddingVertical: 40,
   },
   content: {

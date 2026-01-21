@@ -9,6 +9,7 @@ import { useSelector } from 'react-redux';
 import HeroScreen from '../screens/HeroScreen';
 import PropertiesScreen from '../screens/main/PropertiesScreen';
 import PropertyDetailsScreen from '../screens/main/PropertyDetailsScreen';
+import RentalFormScreen from '../screens/main/RentalFormScreen';
 import AddPropertyScreen from '../screens/main/AddPropertyScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import ContractListScreen from '../screens/contracts/ContractListScreen';
@@ -62,6 +63,11 @@ function HomeStack() {
         component={PropertyDetailsScreen} 
         options={{ headerShown: false }} 
       />
+      <Stack.Screen 
+        name="RentalForm" 
+        component={RentalFormScreen} 
+        options={{ headerShown: false }} 
+      />
     </Stack.Navigator>
   );
 }
@@ -78,6 +84,11 @@ function PropertiesStack() {
       <Stack.Screen 
         name="PropertyDetails" 
         component={PropertyDetailsScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="RentalForm" 
+        component={RentalFormScreen} 
         options={{ headerShown: false }} 
       />
     </Stack.Navigator>
@@ -510,7 +521,7 @@ function AdminTabNavigator() {
 export default function MainAppNavigator() {
   const { userInfo } = useSelector(state => state.user);
   
-  // Determine which navigator to show based on user role
+  // Determine which navigator to show based on user role using the role utility
   if (isAdmin(userInfo)) {
     return <AdminTabNavigator />;
   } else {

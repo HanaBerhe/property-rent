@@ -175,7 +175,7 @@ const PropertyDetailsScreen = () => {
         <View style={styles.actions}>
           <CustomButton 
             title="Rent Now" 
-            onPress={() => console.log('Renting property')}
+            onPress={() => navigation.navigate('RentalForm', { property })}
             style={styles.rentButton}
           />
         </View>
