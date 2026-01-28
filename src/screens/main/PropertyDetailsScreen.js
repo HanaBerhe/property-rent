@@ -5,28 +5,46 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  Alert,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { IconButton } from 'react-native-paper';
+import { callVendor, whatsappVendor } from '../../utils/communication';
 import colors from '../../themes/colors';
 import CustomButton from '../../components/ui/CustomButton';
 
 const PropertyDetailsScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
-  const { property } = route.params || {};
+  const { equipment } = route.params || {};
 
-  if (!property) {
+  if (!equipment) {
     return (
       <View style={styles.container}>
-        <Text>Property not found</Text>
+        <Text>Equipment not found</Text>
       </View>
     );
   }
 
-  // Check if this is a machinery property
-  const isMachinery = property.machineryDetails !== undefined;
-  const machineryDetails = property.machineryDetails;
+  const handleCallVendor = () => {
+    if (equipment.vendor?.phone) {
+      callVendor(equipment.vendor.phone, equipment.vendor.business_name || equipment.vendor.full_name);
+    } else {
+      Alert.alert('Error', 'Vendor phone number not available');
+    }
+  };
+
+  const handleWhatsAppVendor = () => {
+    if (equipment.vendor?.phone) {
+      whatsappVendor(equipment.vendor.phone, equipment.title);
+    } else {
+      Alert.alert('Error', 'Vendor phone number not available');
+    }
+  };
+
+  const handleRentNow = () => {
+    navigation.navigate('CreateBooking', { equipment });
+  };
 
   return (
     <ScrollView style={styles.container}>
@@ -51,9 +69,9 @@ const PropertyDetailsScreen = () => {
         />
       </View>
       
-      {/* Property Details */}
+      {/* Equipment Details */}
       <View style={styles.detailsContainer}>
-        <Text style={styles.title}>{property.name}</Text>
+        <Text style={styles.title}>{equipment.title}</Text>
         
         <View style={styles.meta}>
           <View style={styles.metaItem}>
@@ -62,7 +80,9 @@ const PropertyDetailsScreen = () => {
               size={20} 
               iconColor={colors.textSecondary} 
             />
-            <Text style={styles.metaText}>{property.owner}</Text>
+            <Text style={styles.metaText}>
+              {equipment.vendor?.business_name || equipment.vendor?.full_name || 'Vendor'}
+            </Text>
           </View>
           
           <View style={styles.metaItem}>
@@ -71,7 +91,7 @@ const PropertyDetailsScreen = () => {
               size={20} 
               iconColor={colors.textSecondary} 
             />
-            <Text style={styles.metaText}>{property.location}</Text>
+            <Text style={styles.metaText}>{equipment.city}, {equipment.region}</Text>
           </View>
           
           <View style={styles.metaItem}>
@@ -80,78 +100,79 @@ const PropertyDetailsScreen = () => {
               size={20} 
               iconColor={colors.textSecondary} 
             />
-            <Text style={styles.metaText}>{property.type}</Text>
+            <Text style={styles.metaText}>{equipment.category}</Text>
           </View>
         </View>
         
-        <Text style={styles.price}>${property.price}/day</Text>
+        <Text style={styles.price}>${equipment.price_per_day}/day</Text>
+        
+        {equipment.with_driver && (
+          <View style={styles.driverInfo}>
+            <IconButton icon="account-tie" size={20} iconColor={colors.success} />
+            <Text style={styles.driverText}>
+              Driver available (+${equipment.driver_cost_per_day}/day)
+            </Text>
+          </View>
+        )}
         
         <Text style={styles.description}>
-          This is a detailed description of the {property.name}. 
-          It is in excellent condition and perfect for your rental needs. 
-          Located in {property.location}, it is easily accessible.
+          {equipment.description || `High-quality ${equipment.title} available for rent. Located in ${equipment.city}.`}
         </Text>
         
-        {/* Machinery Specific Details */}
-        {isMachinery && machineryDetails && (
-          <View style={styles.machinerySection}>
-            <Text style={styles.sectionTitle}>Machinery Details</Text>
+        {/* Equipment Specifications */}
+        {(equipment.brand || equipment.model || equipment.year) && (
+          <View style={styles.specsSection}>
+            <Text style={styles.sectionTitle}>Specifications</Text>
             
-            <View style={styles.detailRow}>
-              <Text style={styles.detailLabel}>Plate Number:</Text>
-              <Text style={styles.detailValue}>{machineryDetails.plateNumber}</Text>
-            </View>
-            
-            <View style={styles.detailRow}>
-              <Text style={styles.detailLabel}>Engine Number:</Text>
-              <Text style={styles.detailValue}>{machineryDetails.engineNumber}</Text>
-            </View>
-            
-            <View style={styles.detailRow}>
-              <Text style={styles.detailLabel}>Status:</Text>
-              <Text style={styles.detailValue}>{machineryDetails.status}</Text>
-            </View>
-            
-            <View style={styles.detailRow}>
-              <Text style={styles.detailLabel}>Last Updated:</Text>
-              <Text style={styles.detailValue}>{machineryDetails.lastUpdated}</Text>
-            </View>
-            
-            {/* Performance Information */}
-            {machineryDetails.dailyPerformance && machineryDetails.dailyPerformance.length > 0 && (
-              <View style={styles.subSection}>
-                <Text style={styles.subSectionTitle}>Recent Performance</Text>
-                {machineryDetails.dailyPerformance.slice(0, 3).map((perf, index) => (
-                  <View key={index} style={styles.performanceItem}>
-                    <Text style={styles.perfDate}>{perf.date}</Text>
-                    <Text style={styles.perfHours}>{perf.hours || 0} hours</Text>
-                    {perf.breakdown && (
-                      <Text style={styles.breakdownTag}>Breakdown</Text>
-                    )}
-                  </View>
-                ))}
+            {equipment.brand && (
+              <View style={styles.detailRow}>
+                <Text style={styles.detailLabel}>Brand:</Text>
+                <Text style={styles.detailValue}>{equipment.brand}</Text>
               </View>
             )}
             
-            {/* Maintenance Information */}
-            {machineryDetails.maintenanceRecords && machineryDetails.maintenanceRecords.length > 0 && (
-              <View style={styles.subSection}>
-                <Text style={styles.subSectionTitle}>Maintenance Records</Text>
-                {machineryDetails.maintenanceRecords.slice(0, 2).map((maint, index) => (
-                  <View key={index} style={styles.maintenanceItem}>
-                    <Text style={styles.maintType}>{maint.type}</Text>
-                    <Text style={styles.maintStatus}>{maint.status}</Text>
-                  </View>
-                ))}
+            {equipment.model && (
+              <View style={styles.detailRow}>
+                <Text style={styles.detailLabel}>Model:</Text>
+                <Text style={styles.detailValue}>{equipment.model}</Text>
+              </View>
+            )}
+            
+            {equipment.year && (
+              <View style={styles.detailRow}>
+                <Text style={styles.detailLabel}>Year:</Text>
+                <Text style={styles.detailValue}>{equipment.year}</Text>
               </View>
             )}
           </View>
         )}
         
+        {/* Contact Vendor Section */}
+        <View style={styles.contactSection}>
+          <Text style={styles.sectionTitle}>Contact Vendor</Text>
+          <View style={styles.contactButtons}>
+            <TouchableOpacity 
+              style={[styles.contactButton, styles.callButton]}
+              onPress={handleCallVendor}
+            >
+              <IconButton icon="phone" size={20} iconColor={colors.white} />
+              <Text style={styles.contactButtonText}>Call</Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity 
+              style={[styles.contactButton, styles.whatsappButton]}
+              onPress={handleWhatsAppVendor}
+            >
+              <IconButton icon="whatsapp" size={20} iconColor={colors.white} />
+              <Text style={styles.contactButtonText}>WhatsApp</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+        
         <View style={styles.actions}>
           <CustomButton 
             title="Rent Now" 
-            onPress={() => console.log('Renting property')}
+            onPress={handleRentNow}
             style={styles.rentButton}
           />
         </View>
@@ -223,6 +244,59 @@ const styles = StyleSheet.create({
     color: colors.text,
     lineHeight: 24,
     marginBottom: 30,
+  },
+  driverInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(46, 204, 113, 0.1)',
+    padding: 10,
+    borderRadius: 8,
+    marginBottom: 20,
+  },
+  driverText: {
+    fontSize: 14,
+    color: colors.success,
+    fontWeight: '600',
+  },
+  specsSection: {
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: 20,
+    marginTop: 20,
+    marginBottom: 20,
+  },
+  contactSection: {
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: 20,
+    marginTop: 20,
+    marginBottom: 20,
+  },
+  contactButtons: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 15,
+  },
+  contactButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 12,
+    borderRadius: 8,
+    marginHorizontal: 5,
+  },
+  callButton: {
+    backgroundColor: colors.primary,
+  },
+  whatsappButton: {
+    backgroundColor: '#25D366',
+  },
+  contactButtonText: {
+    color: colors.white,
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginLeft: 5,
   },
   machinerySection: {
     borderTopWidth: 1,

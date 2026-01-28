@@ -7,7 +7,7 @@ import { createStackNavigator } from '@react-navigation/stack';
 import HeroScreen from './src/screens/HeroScreen';
 import LoginScreen from './src/screens/LoginScreen';
 import MainAppNavigator from './src/navigation/MainAppNavigator';
-import { getCurrentUser } from './src/services/authService';
+import { getCurrentUser } from './src/api/supabase/auth.service';
 
 const Stack = createStackNavigator();
 

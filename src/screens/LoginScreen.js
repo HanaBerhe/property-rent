@@ -7,12 +7,13 @@ import {
   TouchableOpacity,
   ScrollView,
   Alert,
+  Platform,
 } from 'react-native';
 import { useDispatch } from 'react-redux';
 import { setUser } from '../store/slices/userSlice';
-import { registerUser, loginUser } from '../services/authService';
+import { registerUser, loginUser } from '../api/supabase/auth.service';
 import colors from '../themes/colors';
-import { USER_ROLES } from '../utils/roleUtils';
+import { USER_ROLES } from '../constants/roles';
 
 const LoginScreen = ({ navigation }) => {
   const [fullName, setFullName] = useState('');
@@ -35,19 +36,49 @@ const LoginScreen = ({ navigation }) => {
       }
       
       try {
+        console.log('Attempting login with:', email);
         const result = await loginUser(email, password);
+        console.log('Login result:', result);
+        
         if (result.success) {
           // Ensure consistent user data structure
           const userData = {
-            ...result.user,
-            name: result.user.fullName, // Add name alias for compatibility
+            id: result.profile.id,
+            ...result.profile,
+            name: result.profile.full_name,
+            fullName: result.profile.full_name,
+            memberSince: result.profile.created_at,
+            avatar: result.profile.full_name?.charAt(0) || 'U',
           };
+          
+          console.log('Setting user data:', userData);
           dispatch(setUser(userData));
-          navigation.navigate('MainApp');
+          
+          console.log('Navigating to MainApp...');
+          
+          // Handle navigation differently for web vs native
+          if (Platform.OS === 'web') {
+            // For web, use window navigation
+            Alert.alert('Success', 'Welcome back!', [
+              {
+                text: 'OK',
+                onPress: () => {
+                  // Reload to trigger navigation
+                  window.location.href = '/';
+                }
+              }
+            ]);
+          } else {
+            // For native, use React Navigation
+            navigation.replace('MainApp');
+            Alert.alert('Success', 'Welcome back!');
+          }
         } else {
-          Alert.alert('Login Failed', result.error);
+          console.error('Login failed:', result.error);
+          Alert.alert('Login Failed', result.error || 'Invalid credentials');
         }
       } catch (error) {
+        console.error('Login error:', error);
         Alert.alert('Error', 'An unexpected error occurred. Please try again.');
       }
     } else {
@@ -65,20 +96,55 @@ const LoginScreen = ({ navigation }) => {
       }
       
       try {
-        // For simplicity, all new users are registered as Lessees
-        const result = await registerUser({ email, password, fullName, role: USER_ROLES.LESSEE });
+        console.log('Attempting registration with:', email);
+        const result = await registerUser({
+          email,
+          password,
+          phone: '+251900000000', // Default phone
+          fullName,
+          role: 'customer',
+        });
+        console.log('Registration result:', result);
+        
         if (result.success) {
           // Ensure consistent user data structure
           const userData = {
-            ...result.user,
-            name: result.user.fullName, // Add name alias for compatibility
+            id: result.profile.id,
+            ...result.profile,
+            name: result.profile.full_name,
+            fullName: result.profile.full_name,
+            memberSince: result.profile.created_at,
+            avatar: result.profile.full_name?.charAt(0) || 'U',
           };
+          
+          console.log('Setting user data:', userData);
           dispatch(setUser(userData));
-          navigation.navigate('MainApp');
+          
+          console.log('Navigating to MainApp...');
+          
+          // Handle navigation differently for web vs native
+          if (Platform.OS === 'web') {
+            // For web, use window navigation
+            Alert.alert('Success', 'Account created successfully!', [
+              {
+                text: 'OK',
+                onPress: () => {
+                  // Reload to trigger navigation
+                  window.location.href = '/';
+                }
+              }
+            ]);
+          } else {
+            // For native, use React Navigation
+            navigation.replace('MainApp');
+            Alert.alert('Success', 'Account created successfully!');
+          }
         } else {
-          Alert.alert('Registration Failed', result.error);
+          console.error('Registration failed:', result.error);
+          Alert.alert('Registration Failed', result.error || 'Could not create account');
         }
       } catch (error) {
+        console.error('Registration error:', error);
         Alert.alert('Error', 'An unexpected error occurred. Please try again.');
       }
     }
