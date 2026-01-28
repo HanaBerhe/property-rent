@@ -4,115 +4,123 @@ import {
   Text,
   StyleSheet,
   ScrollView,
+  ActivityIndicator,
+  RefreshControl,
 } from 'react-native';
-import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
+import { useEquipmentList } from '../../hooks/useEquipment';
 import colors from '../../themes/colors';
 import PropertyCard from '../../components/ui/PropertyCard';
 import HomeButton from '../../components/ui/HomeButton';
 
 const PropertiesScreen = () => {
   const navigation = useNavigation();
-  const { properties } = useSelector(state => state.properties);
-  const { machinery } = useSelector(state => state.machinery);
+  
+  // Use backend hook to fetch equipment
+  const { data: equipment, loading, error, refetch } = useEquipmentList({
+    // You can add filters here
+    // city: 'Addis Ababa',
+    // category: 'construction_machinery',
+  });
 
-  const handleViewDetails = (property) => {
-    navigation.navigate('PropertyDetails', { property });
+  const handleViewDetails = (equipment) => {
+    navigation.navigate('PropertyDetails', { equipment });
   };
 
-  const handleViewMachineryDetails = (machine) => {
-    // Convert machinery data to match property structure for consistency
-    const machineAsProperty = {
-      id: machine.id,
-      name: `${machine.type} - ${machine.plateNumber}`,
-      owner: 'Machinery Department',
-      location: 'Multiple Locations',
-      type: 'Machinery',
-      price: 0, // Price would need to be added to machinery data
-      image: 'tools',
-      featured: true,
-      machineryDetails: machine // Include full machinery details
-    };
-    
-    navigation.navigate('PropertyDetails', { property: machineAsProperty });
+  const handleRent = (equipment) => {
+    // Navigate to booking screen
+    navigation.navigate('CreateBooking', { equipment });
   };
 
-  const handleRent = (property) => {
-    // Handle rent action
-    console.log('Renting property:', property.name);
-  };
-
-  // Group properties by type
-  const groupPropertiesByType = (properties) => {
-    return properties.reduce((groups, property) => {
-      const type = property.type;
-      if (!groups[type]) {
-        groups[type] = [];
+  // Group equipment by category
+  const groupEquipmentByCategory = (equipmentList) => {
+    if (!equipmentList) return {};
+    return equipmentList.reduce((groups, item) => {
+      const category = item.category || 'Other';
+      if (!groups[category]) {
+        groups[category] = [];
       }
-      groups[type].push(property);
+      groups[category].push(item);
       return groups;
     }, {});
   };
 
-  // Group non-machinery properties by type
-  const groupedProperties = groupPropertiesByType(properties);
+  const groupedEquipment = groupEquipmentByCategory(equipment);
+
+  // Show loading state
+  if (loading) {
+    return (
+      <View style={[styles.container, styles.centerContent]}>
+        <ActivityIndicator size="large" color={colors.primary} />
+        <Text style={styles.loadingText}>Loading equipment...</Text>
+      </View>
+    );
+  }
+
+  // Show error state
+  if (error) {
+    return (
+      <View style={[styles.container, styles.centerContent]}>
+        <Text style={styles.errorText}>Error loading equipment</Text>
+        <Text style={styles.errorSubtext}>{error}</Text>
+        <TouchableOpacity onPress={refetch} style={styles.retryButton}>
+          <Text style={styles.retryText}>Retry</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView 
+      style={styles.container}
+      refreshControl={
+        <RefreshControl refreshing={loading} onRefresh={refetch} />
+      }
+    >
       <HomeButton />
       
-      {/* Properties Header */}
+      {/* Equipment Header */}
       <View style={styles.header}>
-        <Text style={styles.title}>Available Properties</Text>
-        <Text style={styles.subtitle}>Properties uploaded by property owners</Text>
+        <Text style={styles.title}>Available Equipment</Text>
+        <Text style={styles.subtitle}>Browse and rent equipment from verified vendors</Text>
       </View>
       
-      {/* Render properties by category */}
-      {Object.keys(groupedProperties).map((type) => (
-        <View key={type} style={styles.categorySection}>
+      {/* Show message if no equipment */}
+      {(!equipment || equipment.length === 0) && (
+        <View style={styles.emptyState}>
+          <Text style={styles.emptyText}>No equipment available</Text>
+          <Text style={styles.emptySubtext}>Check back later for new listings</Text>
+        </View>
+      )}
+      
+      {/* Render equipment by category */}
+      {Object.keys(groupedEquipment).map((category) => (
+        <View key={category} style={styles.categorySection}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>{type}</Text>
+            <Text style={styles.sectionTitle}>{category.replace('_', ' ').toUpperCase()}</Text>
           </View>
           <View style={styles.propertiesGrid}>
-            {groupedProperties[type].map(property => (
+            {groupedEquipment[category].map(item => (
               <PropertyCard
-                key={property.id}
-                property={property}
-                onViewDetails={handleViewDetails}
-                onRent={handleRent}
+                key={item.id}
+                property={{
+                  id: item.id,
+                  name: item.title,
+                  owner: item.vendor?.business_name || item.vendor?.full_name || 'Vendor',
+                  location: `${item.city}, ${item.region}`,
+                  type: item.category,
+                  price: item.price_per_day,
+                  image: 'tools',
+                  featured: item.featured || false,
+                  equipment: item, // Pass full equipment data
+                }}
+                onViewDetails={() => handleViewDetails(item)}
+                onRent={() => handleRent(item)}
               />
             ))}
           </View>
         </View>
       ))}
-      
-      {/* Machinery Section Header */}
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Machinery</Text>
-        <Text style={styles.sectionSubtitle}>Specialized equipment with detailed tracking</Text>
-      </View>
-      
-      {/* Machinery Grid */}
-      <View style={styles.propertiesGrid}>
-        {machinery.map(machine => (
-          <PropertyCard
-            key={machine.id}
-            property={{
-              id: machine.id,
-              name: `${machine.type} - ${machine.plateNumber}`,
-              owner: 'Machinery Department',
-              location: 'Multiple Locations',
-              type: 'Machinery',
-              price: 0,
-              image: 'tools',
-              featured: true,
-              machineryDetails: machine
-            }}
-            onViewDetails={handleViewMachineryDetails}
-            onRent={handleRent}
-          />
-        ))}
-      </View>
     </ScrollView>
   );
 };
@@ -122,6 +130,38 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
     padding: 20,
+  },
+  centerContent: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    marginTop: 10,
+    fontSize: 16,
+    color: colors.textSecondary,
+  },
+  errorText: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: colors.danger,
+    marginBottom: 10,
+  },
+  errorSubtext: {
+    fontSize: 14,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    marginBottom: 20,
+  },
+  retryButton: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: 30,
+    paddingVertical: 12,
+    borderRadius: 8,
+  },
+  retryText: {
+    color: colors.white,
+    fontSize: 16,
+    fontWeight: 'bold',
   },
   header: {
     alignItems: 'center',
@@ -138,6 +178,21 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.textSecondary,
     textAlign: 'center',
+  },
+  emptyState: {
+    alignItems: 'center',
+    marginTop: 50,
+    padding: 20,
+  },
+  emptyText: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: colors.textSecondary,
+    marginBottom: 10,
+  },
+  emptySubtext: {
+    fontSize: 14,
+    color: colors.textSecondary,
   },
   categorySection: {
     marginBottom: 30,
