@@ -7,7 +7,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { EquipmentService } from '../api';
 
-const { getEquipment, getEquipmentById } = EquipmentService;
+const { getEquipment, getEquipmentById, getVendorEquipment } = EquipmentService;
 
 /**
  * Hook to fetch equipment list with filters
@@ -161,4 +161,53 @@ export const useEquipmentCategories = () => {
   }, []);
 
   return { categories, loading, error };
+};
+
+/**
+ * Hook to fetch vendor's own equipment
+ * @param {string} vendorId - Vendor ID (UUID)
+ */
+export const useVendorEquipment = (vendorId) => {
+  const [data, setData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const fetchData = useCallback(async () => {
+    if (!vendorId) {
+      setLoading(false);
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError(null);
+      
+      const result = await getVendorEquipment(vendorId);
+      
+      if (result.success) {
+        setData(result.equipment);
+      } else {
+        setError(result.error);
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [vendorId]);
+
+  const refetch = useCallback(async () => {
+    await fetchData();
+  }, [fetchData]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  return {
+    data,
+    loading,
+    error,
+    refetch,
+  };
 };

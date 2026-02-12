@@ -261,7 +261,7 @@ const AddPropertyScreen = () => {
       {/* Custom Header */}
       <View style={styles.header}>
         <LinearGradient
-            colors={[colors.primary, '#FFB74D']}
+            colors={['#0F2027', '#203A43', '#2C5364']}
             style={styles.headerGradient}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
@@ -270,7 +270,10 @@ const AddPropertyScreen = () => {
                 <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
                     <IconButton icon="arrow-left" size={24} iconColor="white" />
                 </TouchableOpacity>
-                <Text style={styles.headerTitle}>List New Property</Text>
+                <View style={styles.headerTextContainer}>
+                    <Text style={styles.headerTitle}>List New Property</Text>
+                    <Text style={styles.headerSubtitle}>Add equipment to your inventory</Text>
+                </View>
                 <View style={{ width: 40 }} /> 
             </View>
         </LinearGradient>
@@ -522,10 +525,18 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 10,
   },
+  headerTextContainer: {
+    alignItems: 'center',
+  },
   headerTitle: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: 'bold',
     color: 'white',
+  },
+  headerSubtitle: {
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.7)',
+    marginTop: 2,
   },
   backButton: {
     width: 40, 

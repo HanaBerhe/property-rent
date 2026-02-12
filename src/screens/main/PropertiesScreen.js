@@ -7,165 +7,151 @@ import {
   ActivityIndicator,
   RefreshControl,
   TouchableOpacity,
-  TextInput,
   Image,
+  SafeAreaView,
+  StatusBar,
+  Platform,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { IconButton, Chip, Searchbar } from 'react-native-paper';
-import { useEquipmentList } from '../../hooks/useEquipment';
+import { useSelector } from 'react-redux';
+import { IconButton } from 'react-native-paper';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+
+import { useVendorEquipment } from '../../hooks/useEquipment';
 import colors from '../../themes/colors';
 import PropertyCard from '../../components/ui/PropertyCard';
-import HomeButton from '../../components/ui/HomeButton';
-import { MOCK_PROPERTIES } from '../../data/mockProperties'; // Import mock data
-
-const CATEGORIES = [
-  { label: 'All', value: 'all', icon: 'apps' },
-  { label: 'Construction', value: 'construction_machinery', icon: 'excavator' },
-  { label: 'Transport', value: 'truck', icon: 'truck' },
-  { label: 'Agriculture', value: 'field_equipment', icon: 'tractor' },
-  { label: 'Vehicle', value: 'car', icon: 'car' },
-];
 
 const PropertiesScreen = () => {
   const navigation = useNavigation();
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('all');
-  const [displayData, setDisplayData] = useState([]);
+  const { userInfo } = useSelector((state) => state.user);
+  
+  // Fetch vendor's own equipment
+  const { data: properties, loading, error, refetch } = useVendorEquipment(userInfo?.id);
 
-  // Use backend hook to fetch equipment
-  const { data: equipment, loading, error, refetch } = useEquipmentList({
-    category: selectedCategory !== 'all' ? selectedCategory : null,
-  });
+  const [refreshing, setRefreshing] = useState(false);
 
-  // Effect to handle data source (API vs Mock)
-  useEffect(() => {
-    if (!loading) {
-      // If API returns data, use it. Otherwise use Mock data.
-      let finalData = (equipment && equipment.length > 0) ? equipment : MOCK_PROPERTIES;
-
-      // Filter by category for Mock data if API failed or was empty
-      if ((!equipment || equipment.length === 0) && selectedCategory !== 'all') {
-        finalData = finalData.filter(item =>
-          item.category === selectedCategory || item.type === selectedCategory
-        );
-      }
-
-      // Filter by Search Query
-      if (searchQuery) {
-        finalData = finalData.filter(item =>
-          item.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          item.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          item.city?.toLowerCase().includes(searchQuery.toLowerCase())
-        );
-      }
-
-      setDisplayData(finalData);
-    }
-  }, [equipment, loading, selectedCategory, searchQuery]);
-
-  const handleViewDetails = (item) => {
-    navigation.navigate('PropertyDetails', { equipment: item });
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await refetch();
+    setRefreshing(false);
   };
 
-  const handleRent = (item) => {
-    navigation.navigate('CreateBooking', { equipment: item });
+  const handleAddProperty = () => {
+    navigation.navigate('AddPropertyTab', { screen: 'AddProperty' });
   };
 
-  const renderHeader = () => (
-    <View style={styles.headerContainer}>
-      {/* Header Title */}
-      <View style={styles.titleRow}>
-        <View>
-          <Text style={styles.title}>Find Equipment</Text>
-          <Text style={styles.subtitle}>Rent the best machinery near you</Text>
-        </View>
-        <TouchableOpacity style={styles.filterBtn}>
-          <IconButton icon="tune" size={24} iconColor={colors.black} />
-        </TouchableOpacity>
-      </View>
-
-      {/* Search Bar */}
-      <Searchbar
-        placeholder="Search excavators, dozers..."
-        onChangeText={setSearchQuery}
-        value={searchQuery}
-        style={styles.searchBar}
-        inputStyle={styles.searchInput}
-        iconColor={colors.gray}
-      />
-
-      {/* Categories */}
-      <View style={styles.categoriesContainer}>
-        <FlatList
-          horizontal
-          data={CATEGORIES}
-          showsHorizontalScrollIndicator={false}
-          keyExtractor={item => item.value}
-          contentContainerStyle={styles.categoriesList}
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              style={[
-                styles.categoryChip,
-                selectedCategory === item.value && styles.categoryChipActive
-              ]}
-              onPress={() => setSelectedCategory(item.value)}
-            >
-              <IconButton
-                icon={item.icon}
-                size={20}
-                iconColor={selectedCategory === item.value ? colors.black : colors.gray}
-                style={styles.categoryIcon}
-              />
-              <Text style={[
-                styles.categoryText,
-                selectedCategory === item.value && styles.categoryTextActive
-              ]}>
-                {item.label}
-              </Text>
-            </TouchableOpacity>
-          )}
-        />
-      </View>
+  const renderEmptyState = () => (
+    <View style={styles.emptyContainer}>
+      <MaterialCommunityIcons name="clipboard-text-outline" size={64} color="#CCC" />
+      <Text style={styles.emptyTitle}>No Properties Listed</Text>
+      <Text style={styles.emptySubtitle}>You haven't listed any equipment yet.</Text>
+      <TouchableOpacity style={styles.addButton} onPress={handleAddProperty}>
+        <Text style={styles.addButtonText}>Add Your First Property</Text>
+      </TouchableOpacity>
     </View>
   );
 
-  if (loading) {
+  const renderGuestState = () => (
+    <View style={styles.emptyContainer}>
+      <MaterialCommunityIcons name="lock-outline" size={64} color="#CCC" />
+      <Text style={styles.emptyTitle}>Sign In Required</Text>
+      <Text style={styles.emptySubtitle}>Please log in to manage your inventory.</Text>
+      <TouchableOpacity 
+        style={styles.addButton} 
+        onPress={() => navigation.navigate('Login')}
+      >
+        <Text style={styles.addButtonText}>Sign In</Text>
+      </TouchableOpacity>
+    </View>
+  );
+
+  if (!userInfo) {
     return (
-      <View style={[styles.container, styles.centerContent]}>
-        <ActivityIndicator size="large" color={colors.primary} />
-        <Text style={styles.loadingText}>Loading equipment...</Text>
-      </View>
+        <View style={styles.container}>
+             <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+             {/* Header */}
+            <View style={styles.header}>
+                <LinearGradient
+                    colors={['#0F2027', '#203A43', '#2C5364']}
+                    style={styles.headerGradient}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                >
+                    <View style={styles.headerContent}>
+                        <Text style={styles.headerTitle}>My Properties</Text>
+                    </View>
+                </LinearGradient>
+            </View>
+            {renderGuestState()}
+        </View>
     );
   }
 
   return (
     <View style={styles.container}>
-      {/* Remove standard HomeButton if implementing custom header, or keep it floating */}
-      {/* <HomeButton />  Consider removing if it clashes with the search bar */}
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+      
+      {/* Header */}
+      <View style={styles.header}>
+        <LinearGradient
+            colors={['#0F2027', '#203A43', '#2C5364']}
+            style={styles.headerGradient}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+        >
+            <View style={styles.headerContent}>
+                <View>
+                    <Text style={styles.headerTitle}>My Properties</Text>
+                    <Text style={styles.headerSubtitle}>Manage your {properties?.length || 0} listings</Text>
+                </View>
+                <TouchableOpacity onPress={handleAddProperty} style={styles.headerAddButton}>
+                    <MaterialCommunityIcons name="plus" size={24} color={colors.primary} />
+                </TouchableOpacity>
+            </View>
+        </LinearGradient>
+      </View>
 
-      <FlatList
-        data={displayData}
-        keyExtractor={(item) => item.id.toString()}
-        renderItem={({ item }) => (
-          <PropertyCard
-            property={item}
-            onViewDetails={() => handleViewDetails(item)}
-            onRent={() => handleRent(item)}
+      {/* Content */}
+      <View style={styles.content}>
+        {loading && !refreshing ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color={colors.primary} />
+          </View>
+        ) : (
+          <FlatList
+            data={properties}
+            keyExtractor={(item) => item.id.toString()}
+            renderItem={({ item }) => (
+                <View style={styles.cardWrapper}>
+                    <PropertyCard property={item} onPress={() => navigation.navigate('PropertyDetails', { equipment: item })} />
+                    {/* Status Badge Overlay */}
+                    <View style={[
+                        styles.statusBadge, 
+                        { backgroundColor: item.is_active ? colors.success : colors.gray }
+                    ]}>
+                        <Text style={styles.statusText}>
+                            {item.is_active ? 'Active' : 'Inactive'}
+                        </Text>
+                    </View>
+                </View>
+            )}
+            contentContainerStyle={styles.listContent}
+            ListEmptyComponent={renderEmptyState}
+            refreshControl={
+              <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />
+            }
           />
         )}
-        contentContainerStyle={styles.listContent}
-        ListHeaderComponent={renderHeader}
-        ListEmptyComponent={
-          <View style={styles.emptyState}>
-            <IconButton icon="alert-circle-outline" size={48} iconColor={colors.gray} />
-            <Text style={styles.emptyText}>No equipment found</Text>
-            <Text style={styles.emptySubtext}>Try adjusting your search or filters</Text>
-          </View>
-        }
-        refreshControl={
-          <RefreshControl refreshing={loading} onRefresh={refetch} colors={[colors.primary]} />
-        }
-      />
+      </View>
+
+      {/* FAB for Add Property (Optional duplicate of header button for ease of use) */}
+      {/* {properties?.length > 0 && (
+          <TouchableOpacity style={styles.fab} onPress={handleAddProperty}>
+              <MaterialCommunityIcons name="plus" size={30} color="black" />
+          </TouchableOpacity>
+      )} */}
+
     </View>
   );
 };
@@ -173,106 +159,125 @@ const PropertiesScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F7F7F7', // Lighter background for better contrast
+    backgroundColor: '#F7F7F7',
   },
-  listContent: {
-    padding: 16,
-    paddingBottom: 80, // Space for bottom tab bat
+  header: {
+    height: Platform.OS === 'ios' ? 100 : 80,
+    zIndex: 10,
+    ...Platform.select({
+      ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 2 },
+      android: { elevation: 4 },
+      web: { boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.1)' },
+    }),
   },
-  centerContent: {
+  headerGradient: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    paddingBottom: 15,
+  },
+  headerContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: 'white',
+  },
+  headerSubtitle: {
+    fontSize: 14,
+    color: 'rgba(255,255,255,0.7)',
+    marginTop: 2,
+  },
+  headerAddButton: {
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    padding: 8,
+    borderRadius: 12,
+  },
+  content: {
+    flex: 1,
+  },
+  loadingContainer: {
+    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  loadingText: {
-    marginTop: 10,
-    fontSize: 16,
-    color: colors.gray,
+  listContent: {
+    padding: 16,
+    paddingBottom: 80, // Space for FAB
   },
-  headerContainer: {
-    marginBottom: 20,
-    paddingTop: 10,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+  cardWrapper: {
     marginBottom: 16,
+    position: 'relative',
   },
-  title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: colors.black,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: colors.gray,
-    marginTop: 4,
-  },
-  filterBtn: {
-    backgroundColor: colors.white,
-    borderRadius: 12,
-    elevation: 2,
-  },
-  searchBar: {
-    backgroundColor: colors.white,
-    borderRadius: 12,
-    marginBottom: 20,
-    elevation: 2,
-    height: 50,
-  },
-  searchInput: {
-    fontSize: 16,
-    alignSelf: 'center', // Fix text alignment in Searchbar
-  },
-  categoriesContainer: {
-    marginBottom: 10,
-  },
-  categoriesList: {
-    paddingRight: 16,
-  },
-  categoryChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.white,
-    paddingRight: 16,
-    paddingLeft: 4,
+  statusBadge: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 25,
-    marginRight: 10,
-    borderWidth: 1,
-    borderColor: 'transparent',
-    elevation: 1,
+    borderRadius: 4,
+    zIndex: 2,
   },
-  categoryChipActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primaryDark,
-  },
-  categoryIcon: {
-    margin: 0,
-  },
-  categoryText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.gray,
-  },
-  categoryTextActive: {
-    color: colors.black,
+  statusText: {
+    color: 'white',
+    fontSize: 10,
     fontWeight: 'bold',
+    textTransform: 'uppercase',
   },
-  emptyState: {
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 50,
-    padding: 20,
+    padding: 40,
+    marginTop: 60,
   },
-  emptyText: {
-    fontSize: 18,
+  emptyTitle: {
+    fontSize: 20,
     fontWeight: 'bold',
-    color: colors.text,
-    marginBottom: 8,
+    marginTop: 20,
+    color: '#333',
   },
-  emptySubtext: {
+  emptySubtitle: {
     fontSize: 14,
-    color: colors.gray,
+    color: '#888',
+    textAlign: 'center',
+    marginTop: 10,
+    marginBottom: 30,
+  },
+  addButton: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 25,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.3,
+    shadowRadius: 5,
+    elevation: 5,
+  },
+  addButtonText: {
+    color: 'black',
+    fontWeight: 'bold',
+    fontSize: 16,
+  },
+  fab: {
+    position: 'absolute',
+    bottom: 20,
+    right: 20,
+    backgroundColor: colors.primary,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4.65,
+    elevation: 8,
   },
 });
 
