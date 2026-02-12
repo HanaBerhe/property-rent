@@ -33,6 +33,9 @@ export * as AdminService from './admin.service';
 // Corporate Management
 export * as CorporateService from './corporate.service';
 
+// Machinery Management (Maintenance & Performance)
+export * as MachineryService from './machinery.service';
+
 // Default export with all services
 export default {
   Auth: require('./auth.service').default,

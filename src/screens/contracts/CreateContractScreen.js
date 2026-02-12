@@ -6,247 +6,138 @@ import {
   ScrollView,
   TextInput,
   TouchableOpacity,
+  Platform,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
-import { IconButton } from 'react-native-paper';
-import colors from '../../themes/colors';
-import { addContract } from '../../store/slices/contractsSlice';
-import { isLessor } from '../../utils/roleUtils';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { colors } from '../../themes';
+import { supabase } from '../../api/supabase/client';
 
 const CreateContractScreen = () => {
   const navigation = useNavigation();
-  const dispatch = useDispatch();
   const { userInfo } = useSelector(state => state.user);
-
-  // Form state
+  
+  const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
-    lesseeCompanyName: '',
-    lessorCompanyName: userInfo?.companyName || '',
-    lesseeRepName: '',
-    lessorRepName: userInfo?.fullName || '',
-    machineryType: '',
-    plateNumber: '',
-    engineNumber: '',
-    insuranceStatus: 'Active',
-    replacementMachinery: '',
-    totalContractAmount: '',
-    monthlyPaymentTerms: 'Monthly',
-    withholdingTaxPercent: '3',
-    performanceSheetPaymentBasis: 'Hours Used',
-    startDate: '',
-    endDate: '',
+    lessee_company_name: '',
+    machinery_type: '',
+    plate_number: '',
+    engine_number: '',
+    start_date: '',
+    end_date: '',
+    total_amount: '',
+    payment_terms: 'Monthly',
+    withholding_tax_percent: '3',
   });
 
   const handleInputChange = (field, value) => {
-    setFormData(prev => ({
-      ...prev,
-      [field]: value
-    }));
+    setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     // Validation
-    const requiredFields = [
-      'lesseeCompanyName', 'lesseeRepName', 'machineryType', 
-      'plateNumber', 'engineNumber', 'totalContractAmount',
-      'startDate', 'endDate'
-    ];
-
+    const requiredFields = ['lessee_company_name', 'machinery_type', 'start_date', 'end_date', 'total_amount'];
     const emptyFields = requiredFields.filter(field => !formData[field]);
     
     if (emptyFields.length > 0) {
-      Alert.alert('Validation Error', `Please fill in all required fields: ${emptyFields.join(', ')}`);
+      Alert.alert('Validation Error', 'Please fill in all required fields');
       return;
     }
 
-    // Convert numeric fields
-    const contractData = {
-      ...formData,
-      id: Date.now(), // Simple ID generation
-      totalContractAmount: parseFloat(formData.totalContractAmount),
-      withholdingTaxPercent: parseFloat(formData.withholdingTaxPercent),
-      dateOfAgreement: new Date().toISOString().split('T')[0],
-      status: 'pending_signature',
-      createdAt: new Date().toISOString().split('T')[0],
-      updatedAt: new Date().toISOString().split('T')[0],
-    };
+    try {
+      setLoading(true);
 
-    dispatch(addContract(contractData));
-    Alert.alert('Success', 'Contract created successfully!', [
-      { text: 'OK', onPress: () => navigation.goBack() }
-    ]);
+      const contractData = {
+        lessor_id: userInfo.id,
+        lessee_id: userInfo.id, // In real app, select from users
+        equipment_id: null, // In real app, select from equipment
+        ...formData,
+        total_amount: parseFloat(formData.total_amount),
+        withholding_tax_percent: parseFloat(formData.withholding_tax_percent),
+        status: 'draft',
+        contract_number: `CNT-${Date.now()}`,
+      };
+
+      const { error } = await supabase
+        .from('contracts')
+        .insert([contractData]);
+
+      if (error) throw error;
+
+      Alert.alert('Success', 'Contract created successfully!', [
+        { text: 'OK', onPress: () => navigation.goBack() }
+      ]);
+    } catch (error) {
+      console.error('Create contract error:', error);
+      Alert.alert('Error', 'Failed to create contract');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <ScrollView style={styles.container}>
-      {/* Header */}
+    <View style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity 
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
-          <IconButton 
-            icon="arrow-left" 
-            size={24} 
-            iconColor={colors.white} 
-          />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Create New Contract</Text>
-        <View style={styles.placeholder} />
+        <LinearGradient colors={['#263238', '#37474F']} style={styles.headerGradient}>
+          <View style={styles.headerContent}>
+            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+              <MaterialCommunityIcons name="arrow-left" size={24} color="white" />
+            </TouchableOpacity>
+            <Text style={styles.headerTitle}>Create Contract</Text>
+            <View style={{ width: 40 }} />
+          </View>
+        </LinearGradient>
       </View>
 
-      {/* Form */}
-      <View style={styles.form}>
-        {/* Parties Information */}
+      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Parties Information</Text>
+          <Text style={styles.sectionTitle}>Contract Details</Text>
           
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Lessee Company Name *</Text>
             <TextInput
               style={styles.input}
-              value={formData.lesseeCompanyName}
-              onChangeText={(value) => handleInputChange('lesseeCompanyName', value)}
+              value={formData.lessee_company_name}
+              onChangeText={(value) => handleInputChange('lessee_company_name', value)}
               placeholder="Enter lessee company name"
             />
           </View>
-          
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Lessor Company Name</Text>
-            <TextInput
-              style={styles.input}
-              value={formData.lessorCompanyName}
-              onChangeText={(value) => handleInputChange('lessorCompanyName', value)}
-              placeholder="Enter lessor company name"
-            />
-          </View>
-          
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Lessee Representative *</Text>
-            <TextInput
-              style={styles.input}
-              value={formData.lesseeRepName}
-              onChangeText={(value) => handleInputChange('lesseeRepName', value)}
-              placeholder="Enter lessee representative name"
-            />
-          </View>
-          
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Lessor Representative</Text>
-            <TextInput
-              style={styles.input}
-              value={formData.lessorRepName}
-              onChangeText={(value) => handleInputChange('lessorRepName', value)}
-              placeholder="Enter lessor representative name"
-            />
-          </View>
-        </View>
 
-        {/* Machinery Information */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Machinery Information</Text>
-          
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Machinery Type *</Text>
             <TextInput
               style={styles.input}
-              value={formData.machineryType}
-              onChangeText={(value) => handleInputChange('machineryType', value)}
+              value={formData.machinery_type}
+              onChangeText={(value) => handleInputChange('machinery_type', value)}
               placeholder="Enter machinery type"
             />
           </View>
-          
+
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Plate Number *</Text>
+            <Text style={styles.label}>Plate Number</Text>
             <TextInput
               style={styles.input}
-              value={formData.plateNumber}
-              onChangeText={(value) => handleInputChange('plateNumber', value)}
+              value={formData.plate_number}
+              onChangeText={(value) => handleInputChange('plate_number', value)}
               placeholder="Enter plate number"
             />
           </View>
-          
+
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Engine Number *</Text>
+            <Text style={styles.label}>Engine Number</Text>
             <TextInput
               style={styles.input}
-              value={formData.engineNumber}
-              onChangeText={(value) => handleInputChange('engineNumber', value)}
+              value={formData.engine_number}
+              onChangeText={(value) => handleInputChange('engine_number', value)}
               placeholder="Enter engine number"
             />
           </View>
-          
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Insurance Status</Text>
-            <TextInput
-              style={styles.input}
-              value={formData.insuranceStatus}
-              onChangeText={(value) => handleInputChange('insuranceStatus', value)}
-              placeholder="Enter insurance status"
-            />
-          </View>
-          
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Replacement Machinery</Text>
-            <TextInput
-              style={styles.input}
-              value={formData.replacementMachinery}
-              onChangeText={(value) => handleInputChange('replacementMachinery', value)}
-              placeholder="Enter replacement machinery details"
-            />
-          </View>
         </View>
 
-        {/* Financial Details */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Financial Details</Text>
-          
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Total Contract Amount (ETB) *</Text>
-            <TextInput
-              style={styles.input}
-              value={formData.totalContractAmount}
-              onChangeText={(value) => handleInputChange('totalContractAmount', value)}
-              placeholder="Enter total contract amount"
-              keyboardType="numeric"
-            />
-          </View>
-          
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Monthly Payment Terms</Text>
-            <TextInput
-              style={styles.input}
-              value={formData.monthlyPaymentTerms}
-              onChangeText={(value) => handleInputChange('monthlyPaymentTerms', value)}
-              placeholder="Enter payment terms"
-            />
-          </View>
-          
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Withholding Tax (%)</Text>
-            <TextInput
-              style={styles.input}
-              value={formData.withholdingTaxPercent}
-              onChangeText={(value) => handleInputChange('withholdingTaxPercent', value)}
-              placeholder="Enter withholding tax percentage"
-              keyboardType="numeric"
-            />
-          </View>
-          
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Performance Sheet Basis</Text>
-            <TextInput
-              style={styles.input}
-              value={formData.performanceSheetPaymentBasis}
-              onChangeText={(value) => handleInputChange('performanceSheetPaymentBasis', value)}
-              placeholder="Enter performance sheet basis"
-            />
-          </View>
-        </View>
-
-        {/* Contract Period */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Contract Period</Text>
           
@@ -254,112 +145,111 @@ const CreateContractScreen = () => {
             <Text style={styles.label}>Start Date *</Text>
             <TextInput
               style={styles.input}
-              value={formData.startDate}
-              onChangeText={(value) => handleInputChange('startDate', value)}
+              value={formData.start_date}
+              onChangeText={(value) => handleInputChange('start_date', value)}
               placeholder="YYYY-MM-DD"
             />
           </View>
-          
+
           <View style={styles.inputGroup}>
             <Text style={styles.label}>End Date *</Text>
             <TextInput
               style={styles.input}
-              value={formData.endDate}
-              onChangeText={(value) => handleInputChange('endDate', value)}
+              value={formData.end_date}
+              onChangeText={(value) => handleInputChange('end_date', value)}
               placeholder="YYYY-MM-DD"
             />
           </View>
         </View>
 
-        {/* Submit Button */}
-        <TouchableOpacity 
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Financial Details</Text>
+          
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Total Amount (ETB) *</Text>
+            <TextInput
+              style={styles.input}
+              value={formData.total_amount}
+              onChangeText={(value) => handleInputChange('total_amount', value)}
+              placeholder="Enter total amount"
+              keyboardType="numeric"
+            />
+          </View>
+
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Payment Terms</Text>
+            <TextInput
+              style={styles.input}
+              value={formData.payment_terms}
+              onChangeText={(value) => handleInputChange('payment_terms', value)}
+              placeholder="Enter payment terms"
+            />
+          </View>
+
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Withholding Tax (%)</Text>
+            <TextInput
+              style={styles.input}
+              value={formData.withholding_tax_percent}
+              onChangeText={(value) => handleInputChange('withholding_tax_percent', value)}
+              placeholder="Enter tax percentage"
+              keyboardType="numeric"
+            />
+          </View>
+        </View>
+
+        <TouchableOpacity
           style={styles.submitButton}
           onPress={handleSubmit}
+          disabled={loading}
         >
-          <Text style={styles.submitButtonText}>Create Contract</Text>
+          <LinearGradient colors={['#FF9800', '#F57C00']} style={styles.submitButtonGradient}>
+            {loading ? (
+              <ActivityIndicator color="white" />
+            ) : (
+              <>
+                <MaterialCommunityIcons name="check" size={24} color="white" />
+                <Text style={styles.submitButtonText}>Create Contract</Text>
+              </>
+            )}
+          </LinearGradient>
         </TouchableOpacity>
-      </View>
-    </ScrollView>
+
+        <View style={{ height: 30 }} />
+      </ScrollView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
+  container: { flex: 1, backgroundColor: '#F5F5F5' },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 20,
-    backgroundColor: colors.primary,
+    height: Platform.OS === 'ios' ? 100 : 80,
+    ...Platform.select({
+      ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1 },
+      android: { elevation: 4 },
+    }),
   },
-  backButton: {
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    borderRadius: 20,
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: colors.white,
-  },
-  placeholder: {
-    width: 40,
-  },
-  form: {
-    padding: 20,
-  },
-  section: {
-    backgroundColor: colors.white,
-    borderRadius: 10,
-    padding: 15,
-    marginBottom: 20,
-    elevation: 2,
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: colors.text,
-    marginBottom: 15,
-  },
-  inputGroup: {
-    marginBottom: 15,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.text,
-    marginBottom: 8,
-  },
+  headerGradient: { flex: 1, justifyContent: 'flex-end', paddingBottom: 10 },
+  headerContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10 },
+  headerTitle: { fontSize: 20, fontWeight: 'bold', color: 'white' },
+  backButton: { width: 40, height: 40, justifyContent: 'center', alignItems: 'center' },
+  scrollView: { flex: 1, padding: 16 },
+  section: { backgroundColor: 'white', borderRadius: 12, padding: 16, marginBottom: 16, elevation: 2 },
+  sectionTitle: { fontSize: 18, fontWeight: 'bold', color: '#333', marginBottom: 16 },
+  inputGroup: { marginBottom: 16 },
+  label: { fontSize: 14, fontWeight: '600', color: '#333', marginBottom: 8 },
   input: {
     borderWidth: 1,
-    borderColor: '#ddd',
+    borderColor: '#E0E0E0',
     borderRadius: 8,
     padding: 12,
-    fontSize: 16,
-    backgroundColor: '#fafafa',
+    fontSize: 14,
+    backgroundColor: '#FAFAFA',
   },
-  submitButton: {
-    backgroundColor: colors.primary,
-    padding: 15,
-    borderRadius: 10,
-    alignItems: 'center',
-    marginVertical: 20,
-  },
-  submitButtonText: {
-    color: colors.white,
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
+  submitButton: { borderRadius: 12, overflow: 'hidden', elevation: 4, marginBottom: 16 },
+  submitButtonGradient: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', padding: 16, gap: 12 },
+  submitButtonText: { fontSize: 16, fontWeight: 'bold', color: 'white' },
 });
 
 export default CreateContractScreen;

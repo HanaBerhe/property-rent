@@ -1,233 +1,207 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
-  TouchableOpacity,
   FlatList,
+  TouchableOpacity,
+  ActivityIndicator,
+  Platform,
+  RefreshControl,
 } from 'react-native';
 import { useSelector } from 'react-redux';
-import { useNavigation } from '@react-navigation/native';
-import { IconButton } from 'react-native-paper';
-import colors from '../../themes/colors';
-import { generatePaymentHistoryReport } from '../../services/reportService';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { colors } from '../../themes';
+import { supabase } from '../../api/supabase/client';
 
 const PaymentHistoryReport = () => {
   const navigation = useNavigation();
-  const { payments } = useSelector(state => state.payments);
-  const [reportData, setReportData] = useState(null);
+  const { userInfo } = useSelector(state => state.user);
+  
+  const [payments, setPayments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [stats, setStats] = useState({ total: 0, completed: 0, pending: 0, totalAmount: 0 });
 
-  useEffect(() => {
-    const report = generatePaymentHistoryReport(payments);
-    setReportData(report);
-  }, [payments]);
+  const loadPayments = useCallback(async () => {
+    try {
+      setLoading(true);
+
+      let query = supabase
+        .from('payments')
+        .select(`
+          *,
+          booking:booking_id (
+            equipment:equipment_id (title)
+          ),
+          payer:payer_id (full_name),
+          receiver:receiver_id (full_name)
+        `)
+        .order('created_at', { ascending: false });
+
+      if (userInfo?.role !== 'admin') {
+        query = query.or(`payer_id.eq.${userInfo.id},receiver_id.eq.${userInfo.id}`);
+      }
+
+      const { data, error } = await query;
+      if (error) throw error;
+
+      setPayments(data || []);
+
+      // Calculate stats
+      const total = data?.length || 0;
+      const completed = data?.filter(p => p.status === 'completed').length || 0;
+      const pending = data?.filter(p => p.status === 'pending').length || 0;
+      const totalAmount = data?.reduce((sum, p) => sum + (p.status === 'completed' ? parseFloat(p.amount) : 0), 0) || 0;
+
+      setStats({ total, completed, pending, totalAmount });
+    } catch (error) {
+      console.error('Load payments error:', error);
+    } finally {
+      setLoading(false);
+    }
+  }, [userInfo]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadPayments();
+    }, [loadPayments])
+  );
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await loadPayments();
+    setRefreshing(false);
+  };
+
+  const getStatusColor = (status) => {
+    const colors = { completed: '#4CAF50', pending: '#FF9800', failed: '#F44336', refunded: '#9E9E9E' };
+    return colors[status] || '#9E9E9E';
+  };
 
   const renderPaymentItem = ({ item }) => (
     <View style={styles.paymentCard}>
       <View style={styles.paymentHeader}>
-        <Text style={styles.paymentPeriod}>{item.period}</Text>
-        <Text style={[styles.paymentStatus, getStatusStyle(item.status)]}>
-          {item.status.replace('_', ' ')}
-        </Text>
+        <View style={styles.paymentInfo}>
+          <Text style={styles.equipmentTitle}>{item.booking?.equipment?.title || 'N/A'}</Text>
+          <Text style={styles.paymentDate}>{new Date(item.created_at).toLocaleDateString()}</Text>
+        </View>
+        <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) }]}>
+          <Text style={styles.statusText}>{item.status.toUpperCase()}</Text>
+        </View>
       </View>
-      
+
       <View style={styles.paymentDetails}>
-        <Text style={styles.detailText}>
-          <Text style={styles.detailLabel}>Contract ID:</Text> #{item.contractId}
-        </Text>
-        <Text style={styles.detailText}>
-          <Text style={styles.detailLabel}>Total Amount:</Text> {item.totalAmount}
-        </Text>
-        <Text style={styles.detailText}>
-          <Text style={styles.detailLabel}>Withholding Tax:</Text> {item.withholdingTax}
-        </Text>
-        <Text style={styles.detailText}>
-          <Text style={styles.detailLabel}>Net Payable:</Text> {item.netPayable}
-        </Text>
-        <Text style={styles.detailText}>
-          <Text style={styles.detailLabel}>Approved by Lessee:</Text> {item.approvedByLessee}
-        </Text>
-        <Text style={styles.detailText}>
-          <Text style={styles.detailLabel}>Approved by Lessor:</Text> {item.approvedByLessor}
-        </Text>
-        <Text style={styles.detailText}>
-          <Text style={styles.detailLabel}>Payment Date:</Text> {item.paymentDate}
-        </Text>
-        <Text style={styles.detailText}>
-          <Text style={styles.detailLabel}>Created:</Text> {item.createdAt}
-        </Text>
+        <View style={styles.detailRow}>
+          <Text style={styles.detailLabel}>Amount:</Text>
+          <Text style={styles.amountValue}>
+            {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'ETB' }).format(item.amount)}
+          </Text>
+        </View>
+        <View style={styles.detailRow}>
+          <Text style={styles.detailLabel}>Method:</Text>
+          <Text style={styles.detailValue}>{item.payment_method?.replace('_', ' ').toUpperCase()}</Text>
+        </View>
+        <View style={styles.detailRow}>
+          <Text style={styles.detailLabel}>From:</Text>
+          <Text style={styles.detailValue}>{item.payer?.full_name}</Text>
+        </View>
+        <View style={styles.detailRow}>
+          <Text style={styles.detailLabel}>To:</Text>
+          <Text style={styles.detailValue}>{item.receiver?.full_name}</Text>
+        </View>
       </View>
     </View>
   );
 
-  const getStatusStyle = (status) => {
-    switch (status) {
-      case 'pending_approval':
-        return styles.statusPending;
-      case 'ready_for_payment':
-        return styles.statusReady;
-      case 'paid':
-        return styles.statusPaid;
-      default:
-        return styles.statusDefault;
-    }
-  };
-
   return (
-    <ScrollView style={styles.container}>
-      {/* Header */}
+    <View style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity 
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
-          <IconButton 
-            icon="arrow-left" 
-            size={24} 
-            iconColor={colors.white} 
-          />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Payment History Report</Text>
-        <View style={styles.placeholder} />
+        <LinearGradient colors={['#263238', '#37474F']} style={styles.headerGradient}>
+          <View style={styles.headerContent}>
+            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+              <MaterialCommunityIcons name="arrow-left" size={24} color="white" />
+            </TouchableOpacity>
+            <Text style={styles.headerTitle}>Payment History</Text>
+            <View style={{ width: 40 }} />
+          </View>
+        </LinearGradient>
       </View>
 
-      {/* Report Info */}
-      {reportData && (
-        <View style={styles.section}>
-          <View style={styles.reportHeader}>
-            <Text style={styles.reportTitle}>{reportData.reportType}</Text>
-            <Text style={styles.reportDate}>
-              Generated: {new Date(reportData.generatedAt).toLocaleString()}
-            </Text>
-          </View>
-          
-          <FlatList
-            data={reportData.data}
-            renderItem={renderPaymentItem}
-            keyExtractor={(item, index) => index.toString()}
-            contentContainerStyle={styles.listContainer}
-          />
+      <View style={styles.statsContainer}>
+        <View style={styles.statCard}>
+          <MaterialCommunityIcons name="cash-multiple" size={24} color="#4CAF50" />
+          <Text style={styles.statValue}>
+            {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'ETB', minimumFractionDigits: 0 }).format(stats.totalAmount)}
+          </Text>
+          <Text style={styles.statLabel}>Total Revenue</Text>
         </View>
+        <View style={styles.statCard}>
+          <MaterialCommunityIcons name="check-circle" size={24} color="#4CAF50" />
+          <Text style={styles.statValue}>{stats.completed}</Text>
+          <Text style={styles.statLabel}>Completed</Text>
+        </View>
+        <View style={styles.statCard}>
+          <MaterialCommunityIcons name="clock-outline" size={24} color="#FF9800" />
+          <Text style={styles.statValue}>{stats.pending}</Text>
+          <Text style={styles.statLabel}>Pending</Text>
+        </View>
+      </View>
+
+      {loading && !refreshing ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#FF9800" />
+          <Text style={styles.loadingText}>Loading payments...</Text>
+        </View>
+      ) : (
+        <FlatList
+          data={payments}
+          renderItem={renderPaymentItem}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.listContainer}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#FF9800']} />}
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <MaterialCommunityIcons name="cash-remove" size={64} color="#CCC" />
+              <Text style={styles.emptyText}>No payment records found</Text>
+            </View>
+          }
+        />
       )}
-    </ScrollView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 20,
-    backgroundColor: colors.primary,
-  },
-  backButton: {
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    borderRadius: 20,
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: colors.white,
-  },
-  placeholder: {
-    width: 40,
-  },
-  section: {
-    backgroundColor: colors.white,
-    margin: 15,
-    borderRadius: 10,
-    padding: 15,
-    elevation: 2,
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
-  },
-  reportHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 15,
-    paddingBottom: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
-  },
-  reportTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: colors.text,
-  },
-  reportDate: {
-    fontSize: 12,
-    color: colors.textSecondary,
-  },
-  listContainer: {
-    paddingBottom: 10,
-  },
-  paymentCard: {
-    backgroundColor: '#f8f9fa',
-    borderRadius: 8,
-    padding: 15,
-    marginBottom: 15,
-  },
-  paymentHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  paymentPeriod: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: colors.text,
-  },
-  paymentStatus: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 15,
-  },
-  statusPending: {
-    backgroundColor: '#FFEAA7',
-    color: '#2D3436',
-  },
-  statusReady: {
-    backgroundColor: '#74B9FF',
-    color: colors.white,
-  },
-  statusPaid: {
-    backgroundColor: '#00B894',
-    color: colors.white,
-  },
-  statusDefault: {
-    backgroundColor: '#DDDDDD',
-    color: '#666666',
-  },
-  paymentDetails: {
-    borderTopWidth: 1,
-    borderTopColor: '#eee',
-    paddingTop: 10,
-  },
-  detailText: {
-    fontSize: 14,
-    color: colors.textSecondary,
-    marginBottom: 3,
-  },
-  detailLabel: {
-    fontWeight: 'bold',
-    color: colors.text,
-  },
+  container: { flex: 1, backgroundColor: '#F5F5F5' },
+  header: { height: Platform.OS === 'ios' ? 100 : 80, ...Platform.select({ ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1 }, android: { elevation: 4 } }) },
+  headerGradient: { flex: 1, justifyContent: 'flex-end', paddingBottom: 10 },
+  headerContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10 },
+  headerTitle: { fontSize: 20, fontWeight: 'bold', color: 'white' },
+  backButton: { width: 40, height: 40, justifyContent: 'center', alignItems: 'center' },
+  statsContainer: { flexDirection: 'row', padding: 16, gap: 12 },
+  statCard: { flex: 1, backgroundColor: 'white', borderRadius: 12, padding: 12, alignItems: 'center', elevation: 2 },
+  statValue: { fontSize: 18, fontWeight: 'bold', color: '#333', marginTop: 8 },
+  statLabel: { fontSize: 11, color: colors.gray, marginTop: 4, textAlign: 'center' },
+  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  loadingText: { marginTop: 12, fontSize: 14, color: colors.gray },
+  emptyContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 40 },
+  emptyText: { fontSize: 18, fontWeight: '600', color: '#333', marginTop: 16 },
+  listContainer: { padding: 16 },
+  paymentCard: { backgroundColor: 'white', borderRadius: 12, padding: 16, marginBottom: 12, elevation: 2 },
+  paymentHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 },
+  paymentInfo: { flex: 1 },
+  equipmentTitle: { fontSize: 15, fontWeight: '700', color: '#333', marginBottom: 4 },
+  paymentDate: { fontSize: 12, color: colors.gray },
+  statusBadge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12 },
+  statusText: { fontSize: 10, fontWeight: 'bold', color: 'white' },
+  paymentDetails: { borderTopWidth: 1, borderTopColor: '#F0F0F0', paddingTop: 12 },
+  detailRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
+  detailLabel: { fontSize: 13, color: colors.gray },
+  detailValue: { fontSize: 13, color: '#333', fontWeight: '600' },
+  amountValue: { fontSize: 15, color: '#4CAF50', fontWeight: 'bold' },
 });
 
 export default PaymentHistoryReport;

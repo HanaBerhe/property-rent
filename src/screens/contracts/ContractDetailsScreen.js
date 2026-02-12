@@ -1,339 +1,276 @@
-import React from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  ActivityIndicator,
+  Platform,
   Alert,
 } from 'react-native';
-import { useSelector, useDispatch } from 'react-redux';
-import { useNavigation, useRoute } from '@react-navigation/native';
-import { IconButton } from 'react-native-paper';
-import colors from '../../themes/colors';
-import { signContract, activateContract } from '../../store/slices/contractsSlice';
-import { isLessee, isLessor } from '../../utils/roleUtils';
+import { useSelector } from 'react-redux';
+import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { colors } from '../../themes';
+import { supabase } from '../../api/supabase/client';
 
 const ContractDetailsScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
-  const dispatch = useDispatch();
   const { contractId } = route.params;
-  const { contracts } = useSelector(state => state.contracts);
   const { userInfo } = useSelector(state => state.user);
+  
+  const [contract, setContract] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  const contract = contracts.find(c => c.id === contractId);
+  const loadContractDetails = useCallback(async () => {
+    try {
+      setLoading(true);
 
-  if (!contract) {
+      const { data, error } = await supabase
+        .from('contracts')
+        .select(`
+          *,
+          equipment:equipment_id (title, category, brand, model),
+          lessee:lessee_id (full_name, email, phone),
+          lessor:lessor_id (full_name, email, phone, business_name)
+        `)
+        .eq('id', contractId)
+        .single();
+
+      if (error) throw error;
+      setContract(data);
+    } catch (error) {
+      console.error('Load contract details error:', error);
+      Alert.alert('Error', 'Failed to load contract details');
+    } finally {
+      setLoading(false);
+    }
+  }, [contractId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadContractDetails();
+    }, [loadContractDetails])
+  );
+
+  const handleSignContract = async () => {
+    if (userInfo?.id !== contract?.lessee_id) {
+      Alert.alert('Error', 'Only the lessee can sign this contract');
+      return;
+    }
+
+    Alert.alert(
+      'Sign Contract',
+      'Are you sure you want to sign this contract?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Sign',
+          onPress: async () => {
+            try {
+              const { error } = await supabase
+                .from('contracts')
+                .update({
+                  lessee_signature: `${userInfo.full_name} - ${new Date().toISOString()}`,
+                  signed_at: new Date().toISOString(),
+                  status: 'signed',
+                })
+                .eq('id', contractId);
+
+              if (error) throw error;
+              Alert.alert('Success', 'Contract signed successfully!');
+              loadContractDetails();
+            } catch (error) {
+              console.error('Sign contract error:', error);
+              Alert.alert('Error', 'Failed to sign contract');
+            }
+          }
+        }
+      ]
+    );
+  };
+
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'ETB' }).format(amount || 0);
+  };
+
+  const getStatusColor = (status) => {
+    const colors = {
+      draft: '#9E9E9E',
+      pending_signature: '#2196F3',
+      signed: '#FF9800',
+      active: '#4CAF50',
+      completed: '#9C27B0',
+      terminated: '#F44336',
+    };
+    return colors[status] || '#9E9E9E';
+  };
+
+  if (loading) {
     return (
-      <View style={styles.container}>
-        <Text>Contract not found</Text>
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color="#FF9800" />
+        <Text style={styles.loadingText}>Loading contract...</Text>
       </View>
     );
   }
 
-  const handleSignContract = () => {
-    if (isLessee(userInfo)) {
-      Alert.alert(
-        'Sign Contract',
-        'Are you sure you want to sign this contract?',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Sign',
-            onPress: () => {
-              // In a real app, this would capture a digital signature
-              const signature = `${userInfo.fullName} - ${new Date().toISOString()}`;
-              dispatch(signContract({ contractId, signature }));
-              Alert.alert('Success', 'Contract signed successfully!');
-            }
-          }
-        ]
-      );
-    }
-  };
+  if (!contract) {
+    return (
+      <View style={styles.centerContainer}>
+        <MaterialCommunityIcons name="alert-circle" size={64} color="#CCC" />
+        <Text style={styles.errorText}>Contract not found</Text>
+      </View>
+    );
+  }
 
-  const handleActivateContract = () => {
-    if (isLessor(userInfo)) {
-      Alert.alert(
-        'Activate Contract',
-        'Are you sure you want to activate this contract?',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Activate',
-            onPress: () => {
-              dispatch(activateContract(contractId));
-              Alert.alert('Success', 'Contract activated successfully!');
-            }
-          }
-        ]
-      );
-    }
-  };
-
-  const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString();
-  };
-
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'ETB'
-    }).format(amount);
-  };
+  const statusColor = getStatusColor(contract.status);
 
   return (
-    <ScrollView style={styles.container}>
-      {/* Header */}
+    <View style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity 
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
-          <IconButton 
-            icon="arrow-left" 
-            size={24} 
-            iconColor={colors.white} 
-          />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Contract Details</Text>
-        <View style={styles.placeholder} />
+        <LinearGradient colors={['#263238', '#37474F']} style={styles.headerGradient}>
+          <View style={styles.headerContent}>
+            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+              <MaterialCommunityIcons name="arrow-left" size={24} color="white" />
+            </TouchableOpacity>
+            <Text style={styles.headerTitle}>Contract Details</Text>
+            <View style={{ width: 40 }} />
+          </View>
+        </LinearGradient>
       </View>
 
-      {/* Contract Info */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Contract Information</Text>
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Machinery Type:</Text>
-          <Text style={styles.value}>{contract.machineryType}</Text>
+      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+        <View style={styles.statusCard}>
+          <View style={[styles.statusIcon, { backgroundColor: statusColor + '20' }]}>
+            <MaterialCommunityIcons name="file-document" size={48} color={statusColor} />
+          </View>
+          <Text style={styles.contractTitle}>{contract.machinery_type || 'Equipment Contract'}</Text>
+          <View style={[styles.statusBadge, { backgroundColor: statusColor }]}>
+            <Text style={styles.statusText}>{contract.status.replace('_', ' ').toUpperCase()}</Text>
+          </View>
         </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Plate Number:</Text>
-          <Text style={styles.value}>{contract.plateNumber}</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Engine Number:</Text>
-          <Text style={styles.value}>{contract.engineNumber}</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Insurance Status:</Text>
-          <Text style={styles.value}>{contract.insuranceStatus}</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Replacement Machinery:</Text>
-          <Text style={styles.value}>{contract.replacementMachinery}</Text>
-        </View>
-      </View>
 
-      {/* Parties Info */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Parties Information</Text>
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Lessee Company:</Text>
-          <Text style={styles.value}>{contract.lesseeCompanyName}</Text>
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Contract Information</Text>
+          <View style={styles.infoRow}>
+            <MaterialCommunityIcons name="identifier" size={20} color={colors.gray} />
+            <View style={styles.infoContent}>
+              <Text style={styles.infoLabel}>Contract Number</Text>
+              <Text style={styles.infoValue}>{contract.contract_number || contract.id.substring(0, 8)}</Text>
+            </View>
+          </View>
+          <View style={styles.infoRow}>
+            <MaterialCommunityIcons name="calendar-range" size={20} color={colors.gray} />
+            <View style={styles.infoContent}>
+              <Text style={styles.infoLabel}>Contract Period</Text>
+              <Text style={styles.infoValue}>
+                {new Date(contract.start_date).toLocaleDateString()} - {new Date(contract.end_date).toLocaleDateString()}
+              </Text>
+            </View>
+          </View>
+          <View style={styles.infoRow}>
+            <MaterialCommunityIcons name="cash" size={20} color={colors.gray} />
+            <View style={styles.infoContent}>
+              <Text style={styles.infoLabel}>Total Amount</Text>
+              <Text style={[styles.infoValue, styles.amountText]}>{formatCurrency(contract.total_amount)}</Text>
+            </View>
+          </View>
         </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Lessor Company:</Text>
-          <Text style={styles.value}>{contract.lessorCompanyName}</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Lessee Representative:</Text>
-          <Text style={styles.value}>{contract.lesseeRepName}</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Lessor Representative:</Text>
-          <Text style={styles.value}>{contract.lessorRepName}</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Date of Agreement:</Text>
-          <Text style={styles.value}>{formatDate(contract.dateOfAgreement)}</Text>
-        </View>
-      </View>
 
-      {/* Financial Details */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Financial Details</Text>
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Total Contract Amount:</Text>
-          <Text style={styles.value}>{formatCurrency(contract.totalContractAmount)}</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Monthly Payment Terms:</Text>
-          <Text style={styles.value}>{contract.monthlyPaymentTerms}</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Withholding Tax (%):</Text>
-          <Text style={styles.value}>{contract.withholdingTaxPercent}%</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Performance Sheet Basis:</Text>
-          <Text style={styles.value}>{contract.performanceSheetPaymentBasis}</Text>
-        </View>
-      </View>
+        {contract.equipment && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Equipment Details</Text>
+            <View style={styles.infoRow}>
+              <MaterialCommunityIcons name="truck" size={20} color={colors.gray} />
+              <View style={styles.infoContent}>
+                <Text style={styles.infoLabel}>Equipment</Text>
+                <Text style={styles.infoValue}>{contract.equipment.title}</Text>
+              </View>
+            </View>
+            {contract.plate_number && (
+              <View style={styles.infoRow}>
+                <MaterialCommunityIcons name="card-text" size={20} color={colors.gray} />
+                <View style={styles.infoContent}>
+                  <Text style={styles.infoLabel}>Plate Number</Text>
+                  <Text style={styles.infoValue}>{contract.plate_number}</Text>
+                </View>
+              </View>
+            )}
+          </View>
+        )}
 
-      {/* Documents */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Documents</Text>
-        <View style={styles.documentRow}>
-          <Text style={styles.documentLabel}>Original Agreement:</Text>
-          <TouchableOpacity style={styles.documentButton}>
-            <Text style={styles.documentButtonText}>View Document</Text>
-          </TouchableOpacity>
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Parties</Text>
+          <View style={styles.partyCard}>
+            <Text style={styles.partyLabel}>Lessee</Text>
+            <Text style={styles.partyName}>{contract.lessee?.full_name}</Text>
+            <Text style={styles.partyContact}>{contract.lessee?.email}</Text>
+          </View>
+          <View style={styles.partyCard}>
+            <Text style={styles.partyLabel}>Lessor</Text>
+            <Text style={styles.partyName}>{contract.lessor?.business_name || contract.lessor?.full_name}</Text>
+            <Text style={styles.partyContact}>{contract.lessor?.email}</Text>
+          </View>
         </View>
-        <View style={styles.documentRow}>
-          <Text style={styles.documentLabel}>ID Card:</Text>
-          <TouchableOpacity style={styles.documentButton}>
-            <Text style={styles.documentButtonText}>View Document</Text>
-          </TouchableOpacity>
-        </View>
-        <View style={styles.documentRow}>
-          <Text style={styles.documentLabel}>Ownership License:</Text>
-          <TouchableOpacity style={styles.documentButton}>
-            <Text style={styles.documentButtonText}>View Document</Text>
-          </TouchableOpacity>
-        </View>
-        {contract.delegationLetter && (
-          <View style={styles.documentRow}>
-            <Text style={styles.documentLabel}>Delegation Letter:</Text>
-            <TouchableOpacity style={styles.documentButton}>
-              <Text style={styles.documentButtonText}>View Document</Text>
+
+        {contract.status === 'pending_signature' && userInfo?.id === contract.lessee_id && (
+          <View style={styles.section}>
+            <TouchableOpacity style={styles.signButton} onPress={handleSignContract}>
+              <LinearGradient colors={['#FF9800', '#F57C00']} style={styles.signButtonGradient}>
+                <MaterialCommunityIcons name="pen" size={24} color="white" />
+                <Text style={styles.signButtonText}>Sign Contract</Text>
+              </LinearGradient>
             </TouchableOpacity>
           </View>
         )}
-      </View>
 
-      {/* Actions */}
-      <View style={styles.actionsContainer}>
-        {contract.status === 'pending_signature' && isLessee(userInfo) && (
-          <TouchableOpacity 
-            style={[styles.actionButton, styles.signButton]}
-            onPress={handleSignContract}
-          >
-            <Text style={styles.actionButtonText}>Sign Contract</Text>
-          </TouchableOpacity>
-        )}
-        
-        {contract.status === 'signed' && isLessor(userInfo) && (
-          <TouchableOpacity 
-            style={[styles.actionButton, styles.activateButton]}
-            onPress={handleActivateContract}
-          >
-            <Text style={styles.actionButtonText}>Activate Contract</Text>
-          </TouchableOpacity>
-        )}
-      </View>
-    </ScrollView>
+        <View style={{ height: 30 }} />
+      </ScrollView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
+  container: { flex: 1, backgroundColor: '#F5F5F5' },
+  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  loadingText: { marginTop: 12, fontSize: 14, color: colors.gray },
+  centerContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 40 },
+  errorText: { fontSize: 16, color: colors.gray, marginTop: 16 },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 20,
-    backgroundColor: colors.primary,
+    height: Platform.OS === 'ios' ? 100 : 80,
+    ...Platform.select({
+      ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1 },
+      android: { elevation: 4 },
+    }),
   },
-  backButton: {
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    borderRadius: 20,
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: colors.white,
-  },
-  placeholder: {
-    width: 40,
-  },
-  section: {
-    backgroundColor: colors.white,
-    margin: 15,
-    borderRadius: 10,
-    padding: 15,
-    elevation: 2,
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: colors.text,
-    marginBottom: 15,
-  },
-  infoRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  label: {
-    fontSize: 14,
-    color: colors.textSecondary,
-    flex: 1,
-  },
-  value: {
-    fontSize: 14,
-    color: colors.text,
-    flex: 1,
-    textAlign: 'right',
-    fontWeight: '500',
-  },
-  documentRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  documentLabel: {
-    fontSize: 14,
-    color: colors.textSecondary,
-    flex: 1,
-  },
-  documentButton: {
-    backgroundColor: colors.primary,
-    paddingHorizontal: 15,
-    paddingVertical: 8,
-    borderRadius: 5,
-  },
-  documentButtonText: {
-    color: colors.white,
-    fontSize: 12,
-    fontWeight: 'bold',
-  },
-  actionsContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    padding: 20,
-  },
-  actionButton: {
-    flex: 1,
-    padding: 15,
-    borderRadius: 10,
-    alignItems: 'center',
-    marginHorizontal: 10,
-  },
-  signButton: {
-    backgroundColor: colors.success,
-  },
-  activateButton: {
-    backgroundColor: colors.primary,
-  },
-  actionButtonText: {
-    color: colors.white,
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
+  headerGradient: { flex: 1, justifyContent: 'flex-end', paddingBottom: 10 },
+  headerContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10 },
+  headerTitle: { fontSize: 20, fontWeight: 'bold', color: 'white' },
+  backButton: { width: 40, height: 40, justifyContent: 'center', alignItems: 'center' },
+  scrollView: { flex: 1, padding: 16 },
+  statusCard: { backgroundColor: 'white', borderRadius: 16, padding: 24, alignItems: 'center', marginBottom: 16, elevation: 3 },
+  statusIcon: { width: 80, height: 80, borderRadius: 40, alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
+  contractTitle: { fontSize: 20, fontWeight: 'bold', color: '#333', marginBottom: 12 },
+  statusBadge: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20 },
+  statusText: { fontSize: 12, fontWeight: 'bold', color: 'white' },
+  section: { backgroundColor: 'white', borderRadius: 12, padding: 16, marginBottom: 16, elevation: 2 },
+  sectionTitle: { fontSize: 18, fontWeight: 'bold', color: '#333', marginBottom: 16 },
+  infoRow: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 16, gap: 12 },
+  infoContent: { flex: 1 },
+  infoLabel: { fontSize: 13, color: colors.gray, marginBottom: 4 },
+  infoValue: { fontSize: 15, color: '#333', fontWeight: '600' },
+  amountText: { color: '#FF9800', fontWeight: 'bold' },
+  partyCard: { backgroundColor: '#F9F9F9', borderRadius: 8, padding: 12, marginBottom: 12 },
+  partyLabel: { fontSize: 12, color: colors.gray, marginBottom: 4 },
+  partyName: { fontSize: 16, fontWeight: 'bold', color: '#333', marginBottom: 2 },
+  partyContact: { fontSize: 13, color: '#666' },
+  signButton: { borderRadius: 12, overflow: 'hidden', elevation: 4 },
+  signButtonGradient: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', padding: 16, gap: 12 },
+  signButtonText: { fontSize: 16, fontWeight: 'bold', color: 'white' },
 });
 
 export default ContractDetailsScreen;

@@ -261,7 +261,7 @@ const AddPropertyScreen = () => {
       {/* Custom Header */}
       <View style={styles.header}>
         <LinearGradient
-            colors={['#0F2027', '#203A43', '#2C5364']}
+            colors={['#263238', '#37474F']}
             style={styles.headerGradient}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
@@ -305,7 +305,7 @@ const AddPropertyScreen = () => {
                 ))}
                 {propertyData.images.length < 5 && (
                     <TouchableOpacity style={styles.addImageBtn} onPress={pickImage}>
-                    <IconButton icon="camera-plus" size={30} iconColor={colors.primary} />
+                    <IconButton icon="camera-plus" size={30} iconColor="#FF9800" />
                     </TouchableOpacity>
                 )}
               </ScrollView>
@@ -356,7 +356,7 @@ const AddPropertyScreen = () => {
 
                 {showCustomCategoryInput && (
                     <TextInput
-                        style={[styles.input, { marginTop: 10, borderColor: colors.primary }]}
+                        style={[styles.input, { marginTop: 10, borderColor: '#FF9800' }]}
                         placeholder="Enter custom category..."
                         value={customCategory}
                         onChangeText={setCustomCategory}
@@ -455,7 +455,7 @@ const AddPropertyScreen = () => {
                     />
                     <TouchableOpacity 
                         onPress={addCustomAmenity}
-                        style={{ marginLeft: 10, backgroundColor: colors.primary, borderRadius: 20, padding: 5 }}
+                        style={{ marginLeft: 10, backgroundColor: '#FF9800', borderRadius: 20, padding: 5 }}
                     >
                          <IconButton icon="plus" size={20} iconColor="white" style={{ margin: 0 }} />
                     </TouchableOpacity>
@@ -659,8 +659,8 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   activeTypeChip: {
-    backgroundColor: '#E3F2FD',
-    borderColor: colors.primary,
+    backgroundColor: '#FFF3E0',
+    borderColor: '#FF9800',
   },
   typeText: {
     fontSize: 12,
@@ -668,7 +668,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   activeTypeText: {
-    color: colors.primary,
+    color: '#FF9800',
     fontWeight: '700',
   },
 
@@ -684,7 +684,7 @@ const styles = StyleSheet.create({
     marginRight: 0,
   },
   geoButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: '#FF9800',
     height: 56, // matches input height roughly
     width: 56,
     borderTopRightRadius: 10,

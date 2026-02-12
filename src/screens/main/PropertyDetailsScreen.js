@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   categoryBadge: {
-    backgroundColor: colors.primary,
+    backgroundColor: '#FF9800',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
   ratingBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.primary,
+    backgroundColor: '#FF9800',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 12,
@@ -439,7 +439,7 @@ const styles = StyleSheet.create({
   priceValue: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: colors.primary,
+    color: '#FF9800',
   },
   rentButton: {
     flex: 1,

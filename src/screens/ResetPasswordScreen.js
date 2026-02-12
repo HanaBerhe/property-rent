@@ -334,7 +334,7 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
     },
     primaryButton: {
-        backgroundColor: colors.primary,
+        backgroundColor: '#FF9800',
     },
     buttonDisabled: {
         opacity: 0.6,
@@ -353,7 +353,7 @@ const styles = StyleSheet.create({
         color: colors.gray,
     },
     helpLink: {
-        color: colors.primary,
+        color: '#FF9800',
         fontWeight: typography.fontWeight.bold,
     },
 });

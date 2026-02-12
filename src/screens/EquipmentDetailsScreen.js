@@ -6,36 +6,59 @@ import {
   ScrollView,
   Image,
   TouchableOpacity,
-  Dimensions,
 } from 'react-native';
 import { colors, typography, spacing } from '../themes';
 import Button from '../components/ui/Button';
-
-const { width } = Dimensions.get('window');
 
 const EquipmentDetailsScreen = ({ route, navigation }) => {
   const { equipment } = route.params;
   const [selectedImage, setSelectedImage] = useState(0);
 
-  const images = equipment.images || ['https://via.placeholder.com/400'];
+  // Map database fields correctly from equipment table schema
+  const images = equipment.images && equipment.images.length > 0 
+    ? equipment.images 
+    : ['https://via.placeholder.com/400'];
+  
+  const title = equipment.title || 'Equipment';
+  const category = equipment.category || 'other';
+  const description = equipment.description || 'No description available';
+  const pricePerDay = equipment.price_per_day || 0;
+  const condition = equipment.condition || 'Good';
+  const city = equipment.city || 'Addis Ababa';
+  const region = equipment.region || 'Addis Ababa';
+  const year = equipment.year || new Date().getFullYear();
+  const isAvailable = equipment.is_available !== false;
+  const averageRating = equipment.average_rating || 0;
+  const totalReviews = equipment.total_reviews || 0;
+  const brand = equipment.brand || 'N/A';
+  const model = equipment.model || 'N/A';
+  const withDriver = equipment.with_driver || false;
+  const driverCost = equipment.driver_cost_per_day || 0;
+  
+  // Owner info from vendor relationship
+  const ownerName = equipment.vendor?.business_name || equipment.vendor?.full_name || 'Equipment Owner';
+  const ownerPhone = equipment.vendor?.phone || 'Contact available';
+  const ownerAvatar = equipment.vendor?.avatar_url;
 
   const handleBookNow = () => {
     navigation.navigate('BookingConfirmation', { equipment });
   };
 
   const handleContactOwner = () => {
-    // Navigate to chat or show contact info
-    console.log('Contact owner');
+    console.log('Contact owner:', equipment.vendor_id);
   };
 
   return (
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
+        <TouchableOpacity 
+          onPress={() => navigation.goBack()}
+          style={styles.headerButton}
+        >
           <Text style={styles.backButton}>←</Text>
         </TouchableOpacity>
-        <TouchableOpacity>
+        <TouchableOpacity style={styles.headerButton}>
           <Text style={styles.favoriteButton}>♡</Text>
         </TouchableOpacity>
       </View>
@@ -46,54 +69,79 @@ const EquipmentDetailsScreen = ({ route, navigation }) => {
           <Image
             source={{ uri: images[selectedImage] }}
             style={styles.mainImage}
+            resizeMode="cover"
           />
-          <View style={styles.imageIndicators}>
-            {images.map((_, index) => (
-              <TouchableOpacity
-                key={index}
-                style={[
-                  styles.indicator,
-                  selectedImage === index && styles.indicatorActive,
-                ]}
-                onPress={() => setSelectedImage(index)}
-              />
-            ))}
-          </View>
+          {images.length > 1 && (
+            <View style={styles.imageIndicators}>
+              {images.map((_, index) => (
+                <TouchableOpacity
+                  key={index}
+                  style={[
+                    styles.indicator,
+                    selectedImage === index && styles.indicatorActive,
+                  ]}
+                  onPress={() => setSelectedImage(index)}
+                />
+              ))}
+            </View>
+          )}
         </View>
 
         {/* Content */}
         <View style={styles.content}>
           {/* Title & Category */}
           <View style={styles.titleSection}>
-            <Text style={styles.title}>{equipment.name}</Text>
+            <Text style={styles.title}>{title}</Text>
             <View style={styles.categoryBadge}>
-              <Text style={styles.categoryText}>{equipment.category}</Text>
+              <Text style={styles.categoryText}>
+                {category.replace('_', ' ')}
+              </Text>
             </View>
           </View>
 
           {/* Rating & Reviews */}
-          <View style={styles.ratingSection}>
-            <Text style={styles.ratingIcon}>⭐</Text>
-            <Text style={styles.ratingText}>
-              {equipment.averageRating?.toFixed(1) || 'New'}
-            </Text>
-            <Text style={styles.reviewCount}>
-              ({equipment.reviewCount || 0} reviews)
-            </Text>
-          </View>
+          {totalReviews > 0 && (
+            <View style={styles.ratingSection}>
+              <Text style={styles.ratingIcon}>⭐</Text>
+              <Text style={styles.ratingText}>
+                {averageRating.toFixed(1)}
+              </Text>
+              <Text style={styles.reviewCount}>
+                ({totalReviews} {totalReviews === 1 ? 'review' : 'reviews'})
+              </Text>
+            </View>
+          )}
 
           {/* Price */}
           <View style={styles.priceSection}>
-            <Text style={styles.priceLabel}>Daily Rate</Text>
-            <Text style={styles.price}>ETB {equipment.daily_rate}</Text>
+            <View>
+              <Text style={styles.priceLabel}>Daily Rate</Text>
+              <Text style={styles.price}>ETB {pricePerDay.toFixed(2)}</Text>
+            </View>
+            {!isAvailable && (
+              <View style={styles.unavailableBadge}>
+                <Text style={styles.unavailableText}>Unavailable</Text>
+              </View>
+            )}
           </View>
+
+          {/* Driver Option */}
+          {withDriver && (
+            <View style={styles.driverSection}>
+              <Text style={styles.driverIcon}>🚗</Text>
+              <View style={styles.driverInfo}>
+                <Text style={styles.driverLabel}>Driver Available</Text>
+                <Text style={styles.driverCost}>
+                  +ETB {driverCost.toFixed(2)}/day
+                </Text>
+              </View>
+            </View>
+          )}
 
           {/* Description */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Description</Text>
-            <Text style={styles.description}>
-              {equipment.description || 'No description available'}
-            </Text>
+            <Text style={styles.description}>{description}</Text>
           </View>
 
           {/* Specifications */}
@@ -101,22 +149,28 @@ const EquipmentDetailsScreen = ({ route, navigation }) => {
             <Text style={styles.sectionTitle}>Specifications</Text>
             <View style={styles.specGrid}>
               <View style={styles.specItem}>
-                <Text style={styles.specLabel}>Condition</Text>
-                <Text style={styles.specValue}>{equipment.condition || 'Good'}</Text>
+                <Text style={styles.specLabel}>Brand</Text>
+                <Text style={styles.specValue}>{brand}</Text>
               </View>
               <View style={styles.specItem}>
-                <Text style={styles.specLabel}>Location</Text>
-                <Text style={styles.specValue}>{equipment.location || 'Addis Ababa'}</Text>
+                <Text style={styles.specLabel}>Model</Text>
+                <Text style={styles.specValue}>{model}</Text>
               </View>
               <View style={styles.specItem}>
                 <Text style={styles.specLabel}>Year</Text>
-                <Text style={styles.specValue}>{equipment.year || '2023'}</Text>
+                <Text style={styles.specValue}>{year}</Text>
               </View>
               <View style={styles.specItem}>
-                <Text style={styles.specLabel}>Status</Text>
-                <Text style={[styles.specValue, styles.statusAvailable]}>
-                  {equipment.status || 'Available'}
-                </Text>
+                <Text style={styles.specLabel}>Condition</Text>
+                <Text style={styles.specValue}>{condition}</Text>
+              </View>
+              <View style={styles.specItem}>
+                <Text style={styles.specLabel}>Location</Text>
+                <Text style={styles.specValue}>{city}</Text>
+              </View>
+              <View style={styles.specItem}>
+                <Text style={styles.specLabel}>Region</Text>
+                <Text style={styles.specValue}>{region}</Text>
               </View>
             </View>
           </View>
@@ -125,18 +179,21 @@ const EquipmentDetailsScreen = ({ route, navigation }) => {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Owner</Text>
             <View style={styles.ownerCard}>
-              <View style={styles.ownerAvatar}>
-                <Text style={styles.ownerAvatarText}>
-                  {equipment.owner?.full_name?.charAt(0) || 'O'}
-                </Text>
-              </View>
+              {ownerAvatar ? (
+                <Image 
+                  source={{ uri: ownerAvatar }} 
+                  style={styles.ownerAvatarImage}
+                />
+              ) : (
+                <View style={styles.ownerAvatar}>
+                  <Text style={styles.ownerAvatarText}>
+                    {ownerName.charAt(0).toUpperCase()}
+                  </Text>
+                </View>
+              )}
               <View style={styles.ownerInfo}>
-                <Text style={styles.ownerName}>
-                  {equipment.owner?.full_name || 'Equipment Owner'}
-                </Text>
-                <Text style={styles.ownerPhone}>
-                  {equipment.owner?.phone || 'Contact available'}
-                </Text>
+                <Text style={styles.ownerName}>{ownerName}</Text>
+                <Text style={styles.ownerPhone}>{ownerPhone}</Text>
               </View>
               <TouchableOpacity
                 style={styles.contactButton}
@@ -146,6 +203,8 @@ const EquipmentDetailsScreen = ({ route, navigation }) => {
               </TouchableOpacity>
             </View>
           </View>
+
+          <View style={{ height: 100 }} />
         </View>
       </ScrollView>
 
@@ -153,12 +212,15 @@ const EquipmentDetailsScreen = ({ route, navigation }) => {
       <View style={styles.bottomBar}>
         <View style={styles.priceInfo}>
           <Text style={styles.bottomPriceLabel}>Total</Text>
-          <Text style={styles.bottomPrice}>ETB {equipment.daily_rate}/day</Text>
+          <Text style={styles.bottomPrice}>
+            ETB {pricePerDay.toFixed(2)}/day
+          </Text>
         </View>
         <Button
-          title="Book Now"
+          title={isAvailable ? "Book Now" : "Unavailable"}
           onPress={handleBookNow}
-          style={styles.bookButton}
+          style={[styles.bookButton, !isAvailable && styles.bookButtonDisabled]}
+          disabled={!isAvailable}
         />
       </View>
     </View>
@@ -178,22 +240,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xl,
+    paddingTop: spacing.xl + 10,
     zIndex: 10,
+  },
+  headerButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   backButton: {
     fontSize: 28,
     color: colors.white,
-    textShadowColor: 'rgba(0,0,0,0.5)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 3,
+    fontWeight: 'bold',
   },
   favoriteButton: {
-    fontSize: 28,
+    fontSize: 24,
     color: colors.white,
-    textShadowColor: 'rgba(0,0,0,0.5)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 3,
   },
   imageContainer: {
     width: '100%',
@@ -237,7 +302,7 @@ const styles = StyleSheet.create({
   },
   categoryBadge: {
     alignSelf: 'flex-start',
-    backgroundColor: colors.primary,
+    backgroundColor: '#FF9800',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: 16,
@@ -246,6 +311,7 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSize.sm,
     color: colors.white,
     textTransform: 'capitalize',
+    fontWeight: typography.fontWeight.bold,
   },
   ratingSection: {
     flexDirection: 'row',
@@ -277,13 +343,51 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   priceLabel: {
-    fontSize: typography.fontSize.md,
+    fontSize: typography.fontSize.sm,
     color: colors.gray,
+    marginBottom: 4,
   },
   price: {
     fontSize: typography.fontSize.xxl,
     fontWeight: typography.fontWeight.bold,
-    color: colors.primary,
+    color: '#FF9800',
+  },
+  unavailableBadge: {
+    backgroundColor: colors.danger,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: 16,
+  },
+  unavailableText: {
+    color: colors.white,
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.bold,
+  },
+  driverSection: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFF3E0',
+    padding: spacing.md,
+    borderRadius: 12,
+    marginBottom: spacing.lg,
+  },
+  driverIcon: {
+    fontSize: 24,
+    marginRight: spacing.md,
+  },
+  driverInfo: {
+    flex: 1,
+  },
+  driverLabel: {
+    fontSize: typography.fontSize.md,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.dark,
+    marginBottom: 2,
+  },
+  driverCost: {
+    fontSize: typography.fontSize.sm,
+    color: '#FF9800',
+    fontWeight: typography.fontWeight.bold,
   },
   section: {
     marginBottom: spacing.lg,
@@ -321,9 +425,6 @@ const styles = StyleSheet.create({
     color: colors.dark,
     textTransform: 'capitalize',
   },
-  statusAvailable: {
-    color: colors.success,
-  },
   ownerCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -335,9 +436,15 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: colors.primary,
+    backgroundColor: '#FF9800',
     justifyContent: 'center',
     alignItems: 'center',
+    marginRight: spacing.md,
+  },
+  ownerAvatarImage: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     marginRight: spacing.md,
   },
   ownerAvatarText: {
@@ -359,10 +466,10 @@ const styles = StyleSheet.create({
     color: colors.gray,
   },
   contactButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: '#FF9800',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    borderRadius: 8,
+    borderRadius: 20,
   },
   contactButtonText: {
     fontSize: typography.fontSize.sm,
@@ -394,11 +501,14 @@ const styles = StyleSheet.create({
   bottomPrice: {
     fontSize: typography.fontSize.lg,
     fontWeight: typography.fontWeight.bold,
-    color: colors.primary,
+    color: '#FF9800',
   },
   bookButton: {
     flex: 1,
     marginLeft: spacing.md,
+  },
+  bookButtonDisabled: {
+    opacity: 0.5,
   },
 });
 

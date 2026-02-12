@@ -8,25 +8,22 @@ import {
   RefreshControl,
   TouchableOpacity,
   Image,
-  SafeAreaView,
-  StatusBar,
   Platform,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSelector } from 'react-redux';
-import { IconButton } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 
 import { useVendorEquipment } from '../../hooks/useEquipment';
-import colors from '../../themes/colors';
+import { colors, typography, spacing } from '../../themes';
 import PropertyCard from '../../components/ui/PropertyCard';
 
 const PropertiesScreen = () => {
   const navigation = useNavigation();
   const { userInfo } = useSelector((state) => state.user);
   
-  // Fetch vendor's own equipment
+  // Fetch vendor's own equipment using proper database connection
   const { data: properties, loading, error, refetch } = useVendorEquipment(userInfo?.id);
 
   const [refreshing, setRefreshing] = useState(false);
@@ -43,7 +40,9 @@ const PropertiesScreen = () => {
 
   const renderEmptyState = () => (
     <View style={styles.emptyContainer}>
-      <MaterialCommunityIcons name="clipboard-text-outline" size={64} color="#CCC" />
+      <View style={styles.emptyIconContainer}>
+        <MaterialCommunityIcons name="clipboard-text-outline" size={64} color="#CCC" />
+      </View>
       <Text style={styles.emptyTitle}>No Properties Listed</Text>
       <Text style={styles.emptySubtitle}>You haven't listed any equipment yet.</Text>
       <TouchableOpacity style={styles.addButton} onPress={handleAddProperty}>
@@ -54,7 +53,9 @@ const PropertiesScreen = () => {
 
   const renderGuestState = () => (
     <View style={styles.emptyContainer}>
-      <MaterialCommunityIcons name="lock-outline" size={64} color="#CCC" />
+      <View style={styles.emptyIconContainer}>
+        <MaterialCommunityIcons name="lock-outline" size={64} color="#CCC" />
+      </View>
       <Text style={styles.emptyTitle}>Sign In Required</Text>
       <Text style={styles.emptySubtitle}>Please log in to manage your inventory.</Text>
       <TouchableOpacity 
@@ -69,11 +70,10 @@ const PropertiesScreen = () => {
   if (!userInfo) {
     return (
         <View style={styles.container}>
-             <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
              {/* Header */}
             <View style={styles.header}>
                 <LinearGradient
-                    colors={['#0F2027', '#203A43', '#2C5364']}
+                    colors={['#263238', '#37474F']}
                     style={styles.headerGradient}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 1 }}
@@ -90,12 +90,11 @@ const PropertiesScreen = () => {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
       
       {/* Header */}
       <View style={styles.header}>
         <LinearGradient
-            colors={['#0F2027', '#203A43', '#2C5364']}
+            colors={['#263238', '#37474F']}
             style={styles.headerGradient}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
@@ -103,10 +102,12 @@ const PropertiesScreen = () => {
             <View style={styles.headerContent}>
                 <View>
                     <Text style={styles.headerTitle}>My Properties</Text>
-                    <Text style={styles.headerSubtitle}>Manage your {properties?.length || 0} listings</Text>
+                    <Text style={styles.headerSubtitle}>
+                      {properties?.length || 0} {properties?.length === 1 ? 'listing' : 'listings'}
+                    </Text>
                 </View>
                 <TouchableOpacity onPress={handleAddProperty} style={styles.headerAddButton}>
-                    <MaterialCommunityIcons name="plus" size={24} color={colors.primary} />
+                    <MaterialCommunityIcons name="plus" size={24} color="#FF9800" />
                 </TouchableOpacity>
             </View>
         </LinearGradient>
@@ -116,7 +117,16 @@ const PropertiesScreen = () => {
       <View style={styles.content}>
         {loading && !refreshing ? (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color={colors.primary} />
+            <ActivityIndicator size="large" color="#FF9800" />
+            <Text style={styles.loadingText}>Loading your properties...</Text>
+          </View>
+        ) : error ? (
+          <View style={styles.errorContainer}>
+            <MaterialCommunityIcons name="alert-circle-outline" size={48} color={colors.danger} />
+            <Text style={styles.errorText}>Failed to load properties</Text>
+            <TouchableOpacity style={styles.retryButton} onPress={refetch}>
+              <Text style={styles.retryButtonText}>Retry</Text>
+            </TouchableOpacity>
           </View>
         ) : (
           <FlatList
@@ -124,33 +134,46 @@ const PropertiesScreen = () => {
             keyExtractor={(item) => item.id.toString()}
             renderItem={({ item }) => (
                 <View style={styles.cardWrapper}>
-                    <PropertyCard property={item} onPress={() => navigation.navigate('PropertyDetails', { equipment: item })} />
-                    {/* Status Badge Overlay */}
+                    <PropertyCard 
+                      property={item} 
+                      onPress={() => navigation.navigate('PropertyDetails', { equipment: item })} 
+                    />
+                    {/* Status Badge Overlay - using database field is_active */}
                     <View style={[
                         styles.statusBadge, 
-                        { backgroundColor: item.is_active ? colors.success : colors.gray }
+                        { backgroundColor: item.is_active ? '#4CAF50' : colors.gray }
                     ]}>
                         <Text style={styles.statusText}>
                             {item.is_active ? 'Active' : 'Inactive'}
                         </Text>
                     </View>
+                    {/* Availability Badge - using database field is_available */}
+                    {item.is_active && (
+                      <View style={[
+                          styles.availabilityBadge, 
+                          { backgroundColor: item.is_available ? '#FF9800' : colors.danger }
+                      ]}>
+                          <Text style={styles.statusText}>
+                              {item.is_available ? 'Available' : 'Rented'}
+                          </Text>
+                      </View>
+                    )}
                 </View>
             )}
             contentContainerStyle={styles.listContent}
             ListEmptyComponent={renderEmptyState}
             refreshControl={
-              <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />
+              <RefreshControl 
+                refreshing={refreshing} 
+                onRefresh={onRefresh} 
+                colors={['#FF9800']}
+                tintColor="#FF9800"
+              />
             }
+            showsVerticalScrollIndicator={false}
           />
         )}
       </View>
-
-      {/* FAB for Add Property (Optional duplicate of header button for ease of use) */}
-      {/* {properties?.length > 0 && (
-          <TouchableOpacity style={styles.fab} onPress={handleAddProperty}>
-              <MaterialCommunityIcons name="plus" size={30} color="black" />
-          </TouchableOpacity>
-      )} */}
 
     </View>
   );
@@ -159,7 +182,7 @@ const PropertiesScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F7F7F7',
+    backgroundColor: '#F5F5F5',
   },
   header: {
     height: Platform.OS === 'ios' ? 100 : 80,
@@ -192,9 +215,11 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   headerAddButton: {
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    padding: 8,
+    backgroundColor: 'rgba(255,152,0,0.2)',
+    padding: 10,
     borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255,152,0,0.3)',
   },
   content: {
     flex: 1,
@@ -204,9 +229,37 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 14,
+    color: colors.gray,
+  },
+  errorContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 40,
+  },
+  errorText: {
+    fontSize: 16,
+    color: colors.danger,
+    marginTop: 12,
+    marginBottom: 20,
+  },
+  retryButton: {
+    backgroundColor: '#FF9800',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 20,
+  },
+  retryButtonText: {
+    color: colors.white,
+    fontWeight: 'bold',
+    fontSize: 14,
+  },
   listContent: {
     padding: 16,
-    paddingBottom: 80, // Space for FAB
+    paddingBottom: 80,
   },
   cardWrapper: {
     marginBottom: 16,
@@ -214,11 +267,20 @@ const styles = StyleSheet.create({
   },
   statusBadge: {
     position: 'absolute',
-    top: 10,
-    left: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
+    top: 12,
+    left: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+    zIndex: 2,
+  },
+  availabilityBadge: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
     zIndex: 2,
   },
   statusText: {
@@ -226,6 +288,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: 'bold',
     textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
   emptyContainer: {
     flex: 1,
@@ -234,50 +297,43 @@ const styles = StyleSheet.create({
     padding: 40,
     marginTop: 60,
   },
+  emptyIconContainer: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: '#F0F0F0',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 24,
+  },
   emptyTitle: {
     fontSize: 20,
     fontWeight: 'bold',
-    marginTop: 20,
+    marginTop: 8,
     color: '#333',
   },
   emptySubtitle: {
     fontSize: 14,
     color: '#888',
     textAlign: 'center',
-    marginTop: 10,
-    marginBottom: 30,
+    marginTop: 8,
+    marginBottom: 32,
   },
   addButton: {
-    backgroundColor: colors.primary,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
+    backgroundColor: '#FF9800',
+    paddingHorizontal: 28,
+    paddingVertical: 14,
     borderRadius: 25,
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.3,
-    shadowRadius: 5,
-    elevation: 5,
-  },
-  addButtonText: {
-    color: 'black',
-    fontWeight: 'bold',
-    fontSize: 16,
-  },
-  fab: {
-    position: 'absolute',
-    bottom: 20,
-    right: 20,
-    backgroundColor: colors.primary,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
+    shadowColor: '#FF9800',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
-    shadowRadius: 4.65,
-    elevation: 8,
+    shadowRadius: 6,
+    elevation: 6,
+  },
+  addButtonText: {
+    color: colors.white,
+    fontWeight: 'bold',
+    fontSize: 16,
   },
 });
 

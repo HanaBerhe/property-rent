@@ -7,6 +7,8 @@ import { useSelector } from 'react-redux';
 
 // Import screens
 import HeroScreen from '../screens/HeroScreen';
+import DashboardScreen from '../screens/main/DashboardScreen';
+import BookingsScreen from '../screens/main/BookingsScreen';
 import PropertiesScreen from '../screens/main/PropertiesScreen';
 import PropertyDetailsScreen from '../screens/main/PropertyDetailsScreen';
 import AddPropertyScreen from '../screens/main/AddPropertyScreen';
@@ -292,6 +294,21 @@ function AdminDashboardStack() {
         component={AdminGuideScreen} 
         options={{ headerShown: false }} 
       />
+      <Stack.Screen 
+        name="UserManagement" 
+        component={UserManagementScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="AuditLog" 
+        component={AuditLogScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="AdminDisputes" 
+        component={AdminDisputesScreen} 
+        options={{ headerShown: false }} 
+      />
     </Stack.Navigator>
   );
 }
@@ -309,6 +326,119 @@ function UserManagementStack() {
   );
 }
 
+// Dashboard Stack (for customers/vendors)
+function DashboardStack() {
+  return (
+    <Stack.Navigator>
+      <Stack.Screen 
+        name="Dashboard" 
+        component={DashboardScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="Bookings" 
+        component={BookingsScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="Contracts" 
+        component={ContractListScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="ContractDetails" 
+        component={ContractDetailsScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="CreateContract" 
+        component={CreateContractScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="Insurance" 
+        component={InsuranceListScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="InsuranceDetails" 
+        component={InsuranceDetailsScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="AddClaim" 
+        component={AddClaimScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="Disputes" 
+        component={DisputesListScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="DisputeDetails" 
+        component={DisputeDetailsScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="Machinery" 
+        component={MachineryListScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="MachineryDetails" 
+        component={MachineryDetailsScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="AddMaintenance" 
+        component={AddMaintenanceScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="AddPerformance" 
+        component={AddPerformanceScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="Reports" 
+        component={ReportsScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="PaymentHistoryReport" 
+        component={PaymentHistoryReport} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="PerformanceSheetReport" 
+        component={PerformanceSheetReport} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="WorkingHoursReport" 
+        component={WorkingHoursReport} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="Payments" 
+        component={PaymentListScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="PaymentDetails" 
+        component={PaymentDetailsScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="Notifications" 
+        component={NotificationsListScreen} 
+        options={{ headerShown: false }} 
+      />
+    </Stack.Navigator>
+  );
+}
+
 // Customer (Lessee) Tab Navigator
 function CustomerTabNavigator() {
   return (
@@ -317,7 +447,9 @@ function CustomerTabNavigator() {
         tabBarIcon: ({ focused, color, size }) => {
           let iconName;
           
-          if (route.name === 'HomeTab') {
+          if (route.name === 'DashboardTab') {
+            iconName = 'view-dashboard';
+          } else if (route.name === 'HomeTab') {
             iconName = 'home';
           } else if (route.name === 'AddPropertyTab') {
             iconName = 'plus-circle';
@@ -335,7 +467,7 @@ function CustomerTabNavigator() {
             />
           );
         },
-        tabBarActiveTintColor: '#9b59b6',
+        tabBarActiveTintColor: '#FF9800',
         tabBarInactiveTintColor: 'gray',
         headerShown: false,
         tabBarStyle: {
@@ -351,10 +483,18 @@ function CustomerTabNavigator() {
       })}
     >
       <Tab.Screen 
+        name="DashboardTab" 
+        component={DashboardStack} 
+        options={{ 
+          title: 'Dashboard',
+          tabBarTestID: 'dashboard-tab'
+        }} 
+      />
+      <Tab.Screen 
         name="HomeTab" 
         component={HomeStack} 
         options={{ 
-          title: 'Home',
+          title: 'Browse',
           tabBarTestID: 'home-tab'
         }} 
       />
@@ -362,7 +502,7 @@ function CustomerTabNavigator() {
         name="AddPropertyTab" 
         component={AddPropertyStack} 
         options={{ 
-          title: 'Add Property',
+          title: 'Add',
           tabBarTestID: 'add-property-tab'
         }} 
       />
@@ -422,7 +562,7 @@ function AdminTabNavigator() {
             />
           );
         },
-        tabBarActiveTintColor: '#9b59b6',
+        tabBarActiveTintColor: '#FF9800',
         tabBarInactiveTintColor: 'gray',
         headerShown: false,
         tabBarStyle: {

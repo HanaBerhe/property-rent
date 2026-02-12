@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   loginButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: '#FF9800',
     height: 54,
     borderRadius: 15,
     justifyContent: 'center',

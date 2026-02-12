@@ -12,10 +12,11 @@ import {
 } from 'react-native';
 import { useSelector } from 'react-redux';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
-import { IconButton, Chip, Divider, Surface } from 'react-native-paper';
+import { IconButton, Surface } from 'react-native-paper';
 import { LinearGradient } from 'expo-linear-gradient';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useMyBookings } from '../../hooks/useBooking';
-import colors from '../../themes/colors';
+import { colors, typography, spacing } from '../../themes';
 import StatusBadge from '../../components/ui/StatusBadge';
 import CustomButton from '../../components/ui/CustomButton';
 
@@ -23,8 +24,8 @@ const BookingsScreen = () => {
   const navigation = useNavigation();
   const currentUser = useSelector(state => state.user.userInfo);
   
-  // Use the hook to fetch bookings (no status filter = all)
-  const { data: bookings, loading, error, refetch } = useMyBookings(null);
+  // Use the hook to fetch bookings - properly connected to database
+  const { bookings, loading, error, refetch } = useMyBookings(null);
 
   // Refresh when screen comes into focus
   useFocusEffect(
@@ -44,6 +45,7 @@ const BookingsScreen = () => {
   };
 
   const renderBookingItem = ({ item }) => {
+    // Database fields from bookings table
     const isVendor = currentUser?.id === item.vendor_id;
     const otherParty = isVendor ? item.customer : item.vendor;
     const title = item.equipment?.title || 'Unknown Equipment';
@@ -55,7 +57,7 @@ const BookingsScreen = () => {
       <Surface style={styles.bookingCard} elevation={2}>
         <View style={styles.cardHeader}>
             <View style={styles.dateContainer}>
-                 <IconButton icon="calendar-range" size={16} iconColor={colors.textSecondary} style={{margin: 0}} />
+                 <MaterialCommunityIcons name="calendar-range" size={16} color={colors.gray} />
                  <Text style={styles.dateText}>
                     {formatDate(item.start_date)} - {formatDate(item.end_date)}
                  </Text>
@@ -63,13 +65,22 @@ const BookingsScreen = () => {
             <StatusBadge status={item.status} />
         </View>
 
-        <Divider style={styles.divider} />
+        <View style={styles.divider} />
 
         <View style={styles.cardBody}>
             <Image source={{ uri: image }} style={styles.bookingImage} />
             <View style={styles.bookingInfo}>
                 <Text style={styles.equipmentTitle} numberOfLines={1}>{title}</Text>
-                <Text style={styles.priceText}>Total: {formatCurrency(item.total_amount)}</Text>
+                
+                {/* Database field: total_amount */}
+                <Text style={styles.priceText}>
+                  Total: {formatCurrency(item.total_amount)}
+                </Text>
+                
+                {/* Database field: total_days */}
+                <Text style={styles.daysText}>
+                  {item.total_days} {item.total_days === 1 ? 'day' : 'days'}
+                </Text>
                 
                 <View style={styles.partyInfo}>
                     <Text style={styles.partyLabel}>{isVendor ? 'Customer:' : 'Provider:'}</Text>
@@ -88,7 +99,7 @@ const BookingsScreen = () => {
                 style={{ flex: 1, marginRight: 8 }}
                 onPress={() => navigation.navigate('BookingDetails', { bookingId: item.id })}
             />
-             {item.status === 'confirmed' && (
+             {(item.status === 'approved' || item.status === 'active') && (
                  <CustomButton 
                     title="Message" 
                     variant="secondary"
@@ -110,6 +121,9 @@ const BookingsScreen = () => {
   if (!currentUser?.id) {
      return (
         <View style={styles.centerContainer}>
+             <View style={styles.emptyIconContainer}>
+               <MaterialCommunityIcons name="lock-outline" size={64} color="#CCC" />
+             </View>
              <Text style={styles.messageText}>Please login to view your bookings.</Text>
              <CustomButton 
                 title="Login" 
@@ -125,14 +139,14 @@ const BookingsScreen = () => {
       {/* Consistent Header */}
       <View style={styles.header}>
         <LinearGradient
-            colors={[colors.primary, '#FFB74D']}
+            colors={['#FF9800', '#FFB74D']}
             style={styles.headerGradient}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
         >
             <View style={styles.headerContent}>
                 <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-                    <IconButton icon="arrow-left" size={24} iconColor="white" />
+                    <MaterialCommunityIcons name="arrow-left" size={24} color="white" />
                 </TouchableOpacity>
                 <Text style={styles.headerTitle}>My Bookings</Text>
                 <View style={{ width: 40 }} /> 
@@ -144,18 +158,19 @@ const BookingsScreen = () => {
       <View style={styles.contentContainer}>
         {loading && !bookings ? (
             <View style={styles.centerContent}>
-                <ActivityIndicator size="large" color={colors.primary} />
+                <ActivityIndicator size="large" color="#FF9800" />
                 <Text style={styles.loadingText}>Loading your rentals...</Text>
             </View>
         ) : error ? (
             <View style={styles.centerContent}>
+                <MaterialCommunityIcons name="alert-circle-outline" size={48} color={colors.danger} />
                 <Text style={styles.errorText}>Could not load bookings</Text>
                 <CustomButton title="Retry" onPress={refetch} variant="text" />
             </View>
         ) : (!bookings || bookings.length === 0) ? (
             <View style={styles.emptyState}>
                 <View style={styles.emptyIconContainer}>
-                     <IconButton icon="calendar-blank" size={60} iconColor="#CCC" />
+                     <MaterialCommunityIcons name="calendar-blank" size={64} color="#CCC" />
                 </View>
                 <Text style={styles.emptyText}>No Bookings Found</Text>
                 <Text style={styles.emptySubtext}>
@@ -178,7 +193,12 @@ const BookingsScreen = () => {
                 keyExtractor={(item) => item.id.toString()}
                 contentContainerStyle={styles.listContent}
                 refreshControl={
-                    <RefreshControl refreshing={loading} onRefresh={refetch} colors={[colors.primary]} />
+                    <RefreshControl 
+                      refreshing={loading} 
+                      onRefresh={refetch} 
+                      colors={['#FF9800']}
+                      tintColor="#FF9800"
+                    />
                 }
                 showsVerticalScrollIndicator={false}
             />
@@ -191,13 +211,13 @@ const BookingsScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F7F7F7',
+    backgroundColor: '#F5F5F5',
   },
   centerContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#F7F7F7',
+    backgroundColor: '#F5F5F5',
     padding: 20,
   },
   header: {
@@ -260,16 +280,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: 10,
   },
   dateContainer: {
       flexDirection: 'row',
       alignItems: 'center',
+      gap: 6,
   },
   dateText: {
       fontSize: 12,
-      color: colors.textSecondary,
-      marginLeft: 4,
+      color: colors.gray,
       fontWeight: '500',
   },
   divider: {
@@ -281,8 +301,8 @@ const styles = StyleSheet.create({
       padding: 12,
   },
   bookingImage: {
-      width: 70,
-      height: 70,
+      width: 80,
+      height: 80,
       borderRadius: 8,
       backgroundColor: '#F0F0F0',
   },
@@ -297,9 +317,14 @@ const styles = StyleSheet.create({
       color: '#333',
   },
   priceText: {
-      fontSize: 14,
-      color: colors.primary,
+      fontSize: 15,
+      color: '#FF9800',
       fontWeight: '700',
+  },
+  daysText: {
+      fontSize: 12,
+      color: colors.gray,
+      fontWeight: '500',
   },
   partyInfo: {
       flexDirection: 'row',
@@ -335,7 +360,9 @@ const styles = StyleSheet.create({
   },
   errorText: {
       color: colors.danger,
+      marginTop: 12,
       marginBottom: 10,
+      fontSize: 16,
   },
   emptyState: {
       flex: 1,
@@ -344,19 +371,20 @@ const styles = StyleSheet.create({
       padding: 30,
   },
   emptyIconContainer: {
-      width: 100,
-      height: 100,
-      borderRadius: 50,
-      backgroundColor: '#F5F5F5',
+      width: 120,
+      height: 120,
+      borderRadius: 60,
+      backgroundColor: '#F0F0F0',
       justifyContent: 'center',
       alignItems: 'center',
       marginBottom: 20,
   },
   emptyText: {
-      fontSize: 18,
+      fontSize: 20,
       fontWeight: 'bold',
       color: '#333',
       marginBottom: 8,
+      marginTop: 8,
   },
   emptySubtext: {
       fontSize: 14,
@@ -367,6 +395,7 @@ const styles = StyleSheet.create({
       fontSize: 16,
       color: '#555',
       textAlign: 'center',
+      marginTop: 16,
   },
 });
 

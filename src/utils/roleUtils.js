@@ -1,21 +1,38 @@
 // Utility functions for role checking
 
 export const USER_ROLES = {
-  LESSEE: 'Lessee',
-  LESSOR: 'Lessor',
-  ADMIN: 'Admin'
+  CUSTOMER: 'customer',
+  VENDOR: 'vendor',
+  CORPORATE: 'corporate',
+  ADMIN: 'admin',
+  SUPPORT: 'support',
+  // Legacy support for old role names
+  LESSEE: 'customer',
+  LESSOR: 'vendor'
+};
+
+export const isCustomer = (user) => {
+  return user && (user.role === USER_ROLES.CUSTOMER || user.role === 'customer');
+};
+
+export const isVendor = (user) => {
+  return user && (user.role === USER_ROLES.VENDOR || user.role === 'vendor');
 };
 
 export const isLessee = (user) => {
-  return user && user.role === USER_ROLES.LESSEE;
+  return isCustomer(user);
 };
 
 export const isLessor = (user) => {
-  return user && user.role === USER_ROLES.LESSOR;
+  return isVendor(user);
 };
 
 export const isAdmin = (user) => {
-  return user && user.role === USER_ROLES.ADMIN;
+  return user && (user.role === USER_ROLES.ADMIN || user.role === 'admin');
+};
+
+export const isCorporate = (user) => {
+  return user && (user.role === USER_ROLES.CORPORATE || user.role === 'corporate');
 };
 
 export const getUserRole = (user) => {

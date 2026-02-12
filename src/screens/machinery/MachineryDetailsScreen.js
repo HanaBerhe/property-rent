@@ -1,485 +1,290 @@
-import React from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  FlatList,
+  ActivityIndicator,
+  Platform,
+  RefreshControl,
 } from 'react-native';
 import { useSelector } from 'react-redux';
-import { useNavigation, useRoute } from '@react-navigation/native';
-import { IconButton } from 'react-native-paper';
-import colors from '../../themes/colors';
-import { isLessee, isLessor } from '../../utils/roleUtils';
+import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { colors } from '../../themes';
+import { supabase } from '../../api/supabase/client';
 
 const MachineryDetailsScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
-  const { machineryId } = route.params;
-  const { machinery } = useSelector(state => state.machinery);
+  const { equipmentId } = route.params;
   const { userInfo } = useSelector(state => state.user);
+  
+  const [equipment, setEquipment] = useState(null);
+  const [maintenanceRecords, setMaintenanceRecords] = useState([]);
+  const [performanceRecords, setPerformanceRecords] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const machine = machinery.find(m => m.id === machineryId);
+  const loadData = useCallback(async () => {
+    try {
+      setLoading(true);
 
-  if (!machine) {
+      // Load equipment details
+      const { data: equipmentData, error: equipmentError } = await supabase
+        .from('equipment')
+        .select('*')
+        .eq('id', equipmentId)
+        .single();
+
+      if (equipmentError) throw equipmentError;
+      setEquipment(equipmentData);
+
+      // Load maintenance records
+      const { data: maintenanceData, error: maintenanceError } = await supabase
+        .from('maintenance_records')
+        .select('*')
+        .eq('equipment_id', equipmentId)
+        .order('maintenance_date', { ascending: false })
+        .limit(5);
+
+      if (!maintenanceError) setMaintenanceRecords(maintenanceData || []);
+
+      // Load performance records
+      const { data: performanceData, error: performanceError } = await supabase
+        .from('performance_records')
+        .select('*')
+        .eq('equipment_id', equipmentId)
+        .order('record_date', { ascending: false })
+        .limit(5);
+
+      if (!performanceError) setPerformanceRecords(performanceData || []);
+    } catch (error) {
+      console.error('Load data error:', error);
+    } finally {
+      setLoading(false);
+    }
+  }, [equipmentId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+    }, [loadData])
+  );
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await loadData();
+    setRefreshing(false);
+  };
+
+  if (loading) {
     return (
-      <View style={styles.container}>
-        <Text>Machinery not found</Text>
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color="#FF9800" />
+        <Text style={styles.loadingText}>Loading details...</Text>
       </View>
     );
   }
 
-  const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString();
-  };
-
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'ETB'
-    }).format(amount);
-  };
-
-  const renderDailyPerformance = ({ item }) => (
-    <View style={styles.performanceItem}>
-      <View style={styles.performanceHeader}>
-        <Text style={styles.performanceDate}>{formatDate(item.date)}</Text>
-        {item.breakdown && (
-          <Text style={styles.breakdownTag}>Breakdown</Text>
-        )}
+  if (!equipment) {
+    return (
+      <View style={styles.errorContainer}>
+        <MaterialCommunityIcons name="alert-circle" size={64} color="#F44336" />
+        <Text style={styles.errorText}>Equipment not found</Text>
       </View>
-      <Text style={styles.performanceNotes}>{item.notes}</Text>
-      {item.hours !== undefined && (
-        <Text style={styles.performanceHours}>{item.hours} hours</Text>
-      )}
-    </View>
-  );
-
-  const renderMaintenanceRecord = ({ item }) => (
-    <View style={styles.maintenanceItem}>
-      <View style={styles.maintenanceHeader}>
-        <Text style={styles.maintenanceDate}>{formatDate(item.date)}</Text>
-        <Text style={[styles.maintenanceStatus, getMaintenanceStatusStyle(item.status)]}>
-          {item.status}
-        </Text>
-      </View>
-      <Text style={styles.maintenanceType}>{item.type}</Text>
-      <Text style={styles.maintenanceDescription}>{item.description}</Text>
-      <Text style={styles.maintenanceTechnician}>Technician: {item.technician}</Text>
-      <Text style={styles.maintenanceCost}>Cost: {formatCurrency(item.cost)}</Text>
-    </View>
-  );
-
-  const getMaintenanceStatusStyle = (status) => {
-    switch (status) {
-      case 'pending':
-        return styles.statusPending;
-      case 'in_progress':
-        return styles.statusInProgress;
-      case 'completed':
-        return styles.statusCompleted;
-      default:
-        return styles.statusDefault;
-    }
-  };
+    );
+  }
 
   return (
-    <ScrollView style={styles.container}>
-      {/* Header */}
+    <View style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity 
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
-          <IconButton 
-            icon="arrow-left" 
-            size={24} 
-            iconColor={colors.white} 
-          />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Machinery Details</Text>
-        <View style={styles.placeholder} />
-      </View>
-
-      {/* Machinery Info */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Machinery Information</Text>
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Type:</Text>
-          <Text style={styles.value}>{machine.type}</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Plate Number:</Text>
-          <Text style={styles.value}>{machine.plateNumber}</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Engine Number:</Text>
-          <Text style={styles.value}>{machine.engineNumber}</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Status:</Text>
-          <Text style={styles.value}>{machine.status}</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Last Updated:</Text>
-          <Text style={styles.value}>{formatDate(machine.lastUpdated)}</Text>
-        </View>
-      </View>
-
-      {/* Daily Performance */}
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Daily Performance</Text>
-          {isLessee(userInfo) && (
-            <TouchableOpacity 
-              style={styles.addButton}
-              onPress={() => navigation.navigate('AddPerformance', { machineryId })}
-            >
-              <IconButton 
-                icon="plus" 
-                size={20} 
-                iconColor={colors.white} 
-              />
+        <LinearGradient colors={['#263238', '#37474F']} style={styles.headerGradient}>
+          <View style={styles.headerContent}>
+            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+              <MaterialCommunityIcons name="arrow-left" size={24} color="white" />
             </TouchableOpacity>
-          )}
-        </View>
-        
-        {machine.dailyPerformance && machine.dailyPerformance.length > 0 ? (
-          <FlatList
-            data={machine.dailyPerformance}
-            renderItem={renderDailyPerformance}
-            keyExtractor={(item, index) => index.toString()}
-            scrollEnabled={false}
-          />
-        ) : (
-          <Text style={styles.noDataText}>No performance records found</Text>
-        )}
+            <Text style={styles.headerTitle}>Equipment Details</Text>
+            <View style={{ width: 40 }} />
+          </View>
+        </LinearGradient>
       </View>
 
-      {/* Maintenance Records */}
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Maintenance Records</Text>
-          {isLessor(userInfo) && (
-            <TouchableOpacity 
-              style={styles.addButton}
-              onPress={() => navigation.navigate('AddMaintenance', { machineryId })}
-            >
-              <IconButton 
-                icon="plus" 
-                size={20} 
-                iconColor={colors.white} 
-              />
-            </TouchableOpacity>
-          )}
-        </View>
-        
-        {machine.maintenanceRecords && machine.maintenanceRecords.length > 0 ? (
-          <FlatList
-            data={machine.maintenanceRecords}
-            renderItem={renderMaintenanceRecord}
-            keyExtractor={(item) => item.id.toString()}
-            scrollEnabled={false}
-          />
-        ) : (
-          <Text style={styles.noDataText}>No maintenance records found</Text>
-        )}
-      </View>
-
-      {/* Insurance Info */}
-      {machine.insurance && (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Insurance Information</Text>
-          <View style={styles.infoRow}>
-            <Text style={styles.label}>Document:</Text>
-            <TouchableOpacity style={styles.documentButton}>
-              <Text style={styles.documentButtonText}>View Document</Text>
-            </TouchableOpacity>
+      <ScrollView
+        style={styles.scrollView}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#FF9800']} />}
+      >
+        <View style={styles.infoCard}>
+          <View style={styles.titleRow}>
+            <Text style={styles.equipmentTitle}>{equipment.title}</Text>
+            <View style={[styles.statusBadge, { backgroundColor: equipment.is_available ? '#4CAF50' : '#F44336' }]}>
+              <Text style={styles.statusText}>{equipment.is_available ? 'AVAILABLE' : 'UNAVAILABLE'}</Text>
+            </View>
           </View>
-          <View style={styles.infoRow}>
-            <Text style={styles.label}>Expiry Date:</Text>
-            <Text style={styles.value}>{formatDate(machine.insurance.expiryDate)}</Text>
-          </View>
-          <View style={styles.infoRow}>
-            <Text style={styles.label}>Status:</Text>
-            <Text style={styles.value}>{machine.insurance.status}</Text>
-          </View>
+          <Text style={styles.category}>{equipment.category?.replace('_', ' ').toUpperCase()}</Text>
           
-          {machine.insurance.claims && machine.insurance.claims.length > 0 && (
-            <>
-              <Text style={[styles.sectionTitle, styles.subSectionTitle]}>Insurance Claims</Text>
-              {machine.insurance.claims.map(claim => (
-                <View key={claim.id} style={styles.claimItem}>
-                  <View style={styles.claimHeader}>
-                    <Text style={styles.claimDate}>{formatDate(claim.date)}</Text>
-                    <Text style={[styles.claimStatus, getMaintenanceStatusStyle(claim.status)]}>
-                      {claim.status}
-                    </Text>
-                  </View>
-                  <Text style={styles.claimDescription}>{claim.description}</Text>
-                  <Text style={styles.claimAmount}>Amount: {formatCurrency(claim.amount)}</Text>
+          <View style={styles.detailsGrid}>
+            <View style={styles.detailItem}>
+              <MaterialCommunityIcons name="tag" size={20} color="#FF9800" />
+              <Text style={styles.detailLabel}>Brand</Text>
+              <Text style={styles.detailValue}>{equipment.brand || 'N/A'}</Text>
+            </View>
+            <View style={styles.detailItem}>
+              <MaterialCommunityIcons name="cog" size={20} color="#FF9800" />
+              <Text style={styles.detailLabel}>Model</Text>
+              <Text style={styles.detailValue}>{equipment.model || 'N/A'}</Text>
+            </View>
+            <View style={styles.detailItem}>
+              <MaterialCommunityIcons name="calendar" size={20} color="#FF9800" />
+              <Text style={styles.detailLabel}>Year</Text>
+              <Text style={styles.detailValue}>{equipment.year || 'N/A'}</Text>
+            </View>
+            <View style={styles.detailItem}>
+              <MaterialCommunityIcons name="map-marker" size={20} color="#FF9800" />
+              <Text style={styles.detailLabel}>Location</Text>
+              <Text style={styles.detailValue}>{equipment.city}</Text>
+            </View>
+          </View>
+
+          <View style={styles.priceSection}>
+            <Text style={styles.priceLabel}>Price per Day</Text>
+            <Text style={styles.priceValue}>
+              {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'ETB' }).format(equipment.price_per_day)}
+            </Text>
+          </View>
+        </View>
+
+        {userInfo?.role === 'vendor' && (
+          <View style={styles.actionButtons}>
+            <TouchableOpacity
+              style={styles.actionButton}
+              onPress={() => navigation.navigate('AddMaintenance', { equipmentId })}
+            >
+              <MaterialCommunityIcons name="wrench" size={20} color="white" />
+              <Text style={styles.actionButtonText}>Add Maintenance</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.actionButton}
+              onPress={() => navigation.navigate('AddPerformance', { equipmentId })}
+            >
+              <MaterialCommunityIcons name="chart-line" size={20} color="white" />
+              <Text style={styles.actionButtonText}>Add Performance</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Recent Maintenance</Text>
+            <Text style={styles.sectionCount}>{maintenanceRecords.length}</Text>
+          </View>
+          {maintenanceRecords.length > 0 ? (
+            maintenanceRecords.map((record) => (
+              <View key={record.id} style={styles.recordCard}>
+                <View style={styles.recordHeader}>
+                  <MaterialCommunityIcons name="wrench" size={20} color="#FF9800" />
+                  <Text style={styles.recordType}>{record.maintenance_type?.toUpperCase()}</Text>
+                  <Text style={styles.recordDate}>{new Date(record.maintenance_date).toLocaleDateString()}</Text>
                 </View>
-              ))}
-            </>
+                <Text style={styles.recordDescription}>{record.description}</Text>
+                {record.cost && (
+                  <Text style={styles.recordCost}>
+                    Cost: {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'ETB' }).format(record.cost)}
+                  </Text>
+                )}
+              </View>
+            ))
+          ) : (
+            <Text style={styles.emptyText}>No maintenance records</Text>
           )}
         </View>
-      )}
 
-      {/* Replacement Machinery */}
-      {machine.replacementMachinery && machine.replacementMachinery.assigned && (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Replacement Machinery</Text>
-          <View style={styles.infoRow}>
-            <Text style={styles.label}>Type:</Text>
-            <Text style={styles.value}>{machine.replacementMachinery.type}</Text>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Recent Performance</Text>
+            <Text style={styles.sectionCount}>{performanceRecords.length}</Text>
           </View>
-          <View style={styles.infoRow}>
-            <Text style={styles.label}>Plate Number:</Text>
-            <Text style={styles.value}>{machine.replacementMachinery.plateNumber}</Text>
-          </View>
-          <View style={styles.infoRow}>
-            <Text style={styles.label}>Delivery Time:</Text>
-            <Text style={styles.value}>{machine.replacementMachinery.deliveryTime}</Text>
-          </View>
-          <View style={styles.infoRow}>
-            <Text style={styles.label}>Status:</Text>
-            <Text style={styles.value}>{machine.replacementMachinery.status}</Text>
-          </View>
+          {performanceRecords.length > 0 ? (
+            performanceRecords.map((record) => (
+              <View key={record.id} style={styles.recordCard}>
+                <View style={styles.recordHeader}>
+                  <MaterialCommunityIcons name="chart-line" size={20} color="#FF9800" />
+                  <Text style={styles.recordType}>PERFORMANCE</Text>
+                  <Text style={styles.recordDate}>{new Date(record.record_date).toLocaleDateString()}</Text>
+                </View>
+                {record.hours_used && (
+                  <Text style={styles.recordDetail}>Hours: {record.hours_used}h</Text>
+                )}
+                {record.fuel_consumed && (
+                  <Text style={styles.recordDetail}>Fuel: {record.fuel_consumed}L</Text>
+                )}
+                {record.efficiency_rating && (
+                  <View style={styles.ratingRow}>
+                    <Text style={styles.recordDetail}>Efficiency:</Text>
+                    {[...Array(5)].map((_, i) => (
+                      <MaterialCommunityIcons
+                        key={i}
+                        name={i < record.efficiency_rating ? 'star' : 'star-outline'}
+                        size={16}
+                        color="#FF9800"
+                      />
+                    ))}
+                  </View>
+                )}
+              </View>
+            ))
+          ) : (
+            <Text style={styles.emptyText}>No performance records</Text>
+          )}
         </View>
-      )}
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 20,
-    backgroundColor: colors.primary,
-  },
-  backButton: {
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    borderRadius: 20,
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: colors.white,
-  },
-  placeholder: {
-    width: 40,
-  },
-  section: {
-    backgroundColor: colors.white,
-    margin: 15,
-    borderRadius: 10,
-    padding: 15,
-    elevation: 2,
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 15,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: colors.text,
-  },
-  subSectionTitle: {
-    marginTop: 15,
-    marginBottom: 10,
-  },
-  infoRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  label: {
-    fontSize: 14,
-    color: colors.textSecondary,
-    flex: 1,
-  },
-  value: {
-    fontSize: 14,
-    color: colors.text,
-    flex: 1,
-    textAlign: 'right',
-    fontWeight: '500',
-  },
-  documentButton: {
-    backgroundColor: colors.primary,
-    paddingHorizontal: 15,
-    paddingVertical: 8,
-    borderRadius: 5,
-  },
-  documentButtonText: {
-    color: colors.white,
-    fontSize: 12,
-    fontWeight: 'bold',
-  },
-  addButton: {
-    backgroundColor: colors.secondary,
-    borderRadius: 15,
-    width: 30,
-    height: 30,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  noDataText: {
-    textAlign: 'center',
-    color: colors.textSecondary,
-    fontStyle: 'italic',
-    padding: 20,
-  },
-  performanceItem: {
-    borderBottomWidth: 1,
-    borderBottomColor: '#EEEEEE',
-    paddingBottom: 15,
-    marginBottom: 15,
-  },
-  performanceHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 5,
-  },
-  performanceDate: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: colors.text,
-  },
-  breakdownTag: {
-    backgroundColor: '#E17055',
-    color: colors.white,
-    fontSize: 10,
-    fontWeight: 'bold',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
-  },
-  performanceNotes: {
-    fontSize: 14,
-    color: colors.textSecondary,
-    marginBottom: 5,
-  },
-  performanceHours: {
-    fontSize: 14,
-    color: colors.primary,
-    fontWeight: 'bold',
-  },
-  maintenanceItem: {
-    borderBottomWidth: 1,
-    borderBottomColor: '#EEEEEE',
-    paddingBottom: 15,
-    marginBottom: 15,
-  },
-  maintenanceHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 5,
-  },
-  maintenanceDate: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: colors.text,
-  },
-  maintenanceStatus: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
-  },
-  statusPending: {
-    backgroundColor: '#FFEAA7',
-    color: '#2D3436',
-  },
-  statusInProgress: {
-    backgroundColor: '#74B9FF',
-    color: colors.white,
-  },
-  statusCompleted: {
-    backgroundColor: '#00B894',
-    color: colors.white,
-  },
-  statusDefault: {
-    backgroundColor: '#DDDDDD',
-    color: '#666666',
-  },
-  maintenanceType: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: colors.text,
-    marginBottom: 3,
-  },
-  maintenanceDescription: {
-    fontSize: 14,
-    color: colors.textSecondary,
-    marginBottom: 3,
-  },
-  maintenanceTechnician: {
-    fontSize: 14,
-    color: colors.textSecondary,
-    marginBottom: 3,
-  },
-  maintenanceCost: {
-    fontSize: 14,
-    color: colors.primary,
-    fontWeight: 'bold',
-  },
-  claimItem: {
-    borderBottomWidth: 1,
-    borderBottomColor: '#EEEEEE',
-    paddingBottom: 15,
-    marginBottom: 15,
-  },
-  claimHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 5,
-  },
-  claimDate: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: colors.text,
-  },
-  claimStatus: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
-  },
-  claimDescription: {
-    fontSize: 14,
-    color: colors.textSecondary,
-    marginBottom: 3,
-  },
-  claimAmount: {
-    fontSize: 14,
-    color: colors.primary,
-    fontWeight: 'bold',
-  },
+  container: { flex: 1, backgroundColor: '#F5F5F5' },
+  header: { height: Platform.OS === 'ios' ? 100 : 80, ...Platform.select({ ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1 }, android: { elevation: 4 } }) },
+  headerGradient: { flex: 1, justifyContent: 'flex-end', paddingBottom: 10 },
+  headerContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10 },
+  headerTitle: { fontSize: 20, fontWeight: 'bold', color: 'white' },
+  backButton: { width: 40, height: 40, justifyContent: 'center', alignItems: 'center' },
+  scrollView: { flex: 1 },
+  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F5F5F5' },
+  loadingText: { marginTop: 12, fontSize: 14, color: colors.gray },
+  errorContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F5F5F5' },
+  errorText: { fontSize: 18, fontWeight: '600', color: '#333', marginTop: 16 },
+  infoCard: { backgroundColor: 'white', margin: 16, borderRadius: 12, padding: 16, elevation: 2 },
+  titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 },
+  equipmentTitle: { fontSize: 20, fontWeight: 'bold', color: '#333', flex: 1 },
+  statusBadge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, marginLeft: 8 },
+  statusText: { fontSize: 10, fontWeight: 'bold', color: 'white' },
+  category: { fontSize: 13, color: colors.gray, marginBottom: 16 },
+  detailsGrid: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 16 },
+  detailItem: { width: '50%', marginBottom: 16, alignItems: 'center' },
+  detailLabel: { fontSize: 12, color: colors.gray, marginTop: 4 },
+  detailValue: { fontSize: 14, fontWeight: '600', color: '#333', marginTop: 2 },
+  priceSection: { borderTopWidth: 1, borderTopColor: '#F0F0F0', paddingTop: 16, alignItems: 'center' },
+  priceLabel: { fontSize: 13, color: colors.gray, marginBottom: 4 },
+  priceValue: { fontSize: 24, fontWeight: 'bold', color: '#FF9800' },
+  actionButtons: { flexDirection: 'row', marginHorizontal: 16, marginBottom: 16, gap: 12 },
+  actionButton: { flex: 1, flexDirection: 'row', backgroundColor: '#FF9800', paddingVertical: 12, borderRadius: 12, justifyContent: 'center', alignItems: 'center', gap: 8, elevation: 2 },
+  actionButtonText: { fontSize: 14, fontWeight: '600', color: 'white' },
+  section: { backgroundColor: 'white', marginHorizontal: 16, marginBottom: 16, borderRadius: 12, padding: 16, elevation: 2 },
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  sectionTitle: { fontSize: 16, fontWeight: 'bold', color: '#333' },
+  sectionCount: { fontSize: 14, fontWeight: '600', color: '#FF9800' },
+  recordCard: { backgroundColor: '#F9F9F9', borderRadius: 8, padding: 12, marginBottom: 8 },
+  recordHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 8, gap: 8 },
+  recordType: { fontSize: 12, fontWeight: '600', color: '#333', flex: 1 },
+  recordDate: { fontSize: 11, color: colors.gray },
+  recordDescription: { fontSize: 13, color: '#333', marginBottom: 4 },
+  recordCost: { fontSize: 13, fontWeight: '600', color: '#FF9800', marginTop: 4 },
+  recordDetail: { fontSize: 13, color: colors.gray, marginBottom: 2 },
+  ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
+  emptyText: { fontSize: 14, color: colors.gray, textAlign: 'center', paddingVertical: 16 },
 });
 
 export default MachineryDetailsScreen;
