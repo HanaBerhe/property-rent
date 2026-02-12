@@ -5,372 +5,410 @@ import {
   StyleSheet,
   TextInput,
   TouchableOpacity,
-  ScrollView,
-  Alert,
+  StatusBar,
+  KeyboardAvoidingView,
   Platform,
+  ScrollView,
+  ActivityIndicator,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useDispatch } from 'react-redux';
 import { setUser } from '../store/slices/userSlice';
-import { registerUser, loginUser } from '../api/supabase/auth.service';
-import colors from '../themes/colors';
-import { USER_ROLES } from '../constants/roles';
+import { AuthService } from '../api';
+import { handleError, showSuccess } from '../utils/errorHandler';
 
 const LoginScreen = ({ navigation }) => {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [isLogin, setIsLogin] = useState(true); // Toggle between login and register
+  const [isLogin, setIsLogin] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
+  
+  const [errors, setErrors] = useState({
+    fullName: '',
+    email: '',
+    password: '',
+    confirmPassword: '',
+  });
+  
   const dispatch = useDispatch();
 
+  const validateEmail = (email) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!email) return 'Email is required';
+    if (!emailRegex.test(email)) return 'Invalid email';
+    return '';
+  };
+
+  const validatePassword = (password) => {
+    if (!password) return 'Password is required';
+    if (password.length < 6) return 'Min 6 characters';
+    return '';
+  };
+
+  const validateFullName = (name) => {
+    if (!name) return 'Name is required';
+    if (name.length < 2) return 'Name too short';
+    return '';
+  };
+
+  const validateConfirmPassword = (password, confirmPassword) => {
+    if (!confirmPassword) return 'Confirm password';
+    if (password !== confirmPassword) return 'Passwords do not match';
+    return '';
+  };
+
+  const handleFullNameChange = (text) => {
+    setFullName(text);
+    if (errors.fullName) setErrors({ ...errors, fullName: '' });
+  };
+
+  const handleEmailChange = (text) => {
+    setEmail(text);
+    if (errors.email) setErrors({ ...errors, email: '' });
+  };
+
+  const handlePasswordChange = (text) => {
+    setPassword(text);
+    if (errors.password) setErrors({ ...errors, password: '' });
+  };
+
+  const handleConfirmPasswordChange = (text) => {
+    setConfirmPassword(text);
+    if (errors.confirmPassword) setErrors({ ...errors, confirmPassword: '' });
+  };
+
   const handleAuth = async () => {
+    const newErrors = {
+      fullName: !isLogin ? validateFullName(fullName) : '',
+      email: validateEmail(email),
+      password: validatePassword(password),
+      confirmPassword: !isLogin ? validateConfirmPassword(password, confirmPassword) : '',
+    };
+
+    setErrors(newErrors);
+    const hasErrors = Object.values(newErrors).some(error => error !== '');
+    if (hasErrors) return;
+
     setIsLoading(true);
     
-    if (isLogin) {
-      // Login validation
-      if (!email || !password) {
-        Alert.alert('Error', 'Please fill in all fields');
-        setIsLoading(false);
-        return;
-      }
-      
-      try {
-        console.log('Attempting login with:', email);
-        const result = await loginUser(email, password);
-        console.log('Login result:', result);
-        
+    try {
+      if (isLogin) {
+        const result = await AuthService.loginUser(email, password);
         if (result.success) {
-          // Ensure consistent user data structure
           const userData = {
             id: result.profile.id,
             ...result.profile,
             name: result.profile.full_name,
             fullName: result.profile.full_name,
-            memberSince: result.profile.created_at,
-            avatar: result.profile.full_name?.charAt(0) || 'U',
           };
-          
-          console.log('Setting user data:', userData);
           dispatch(setUser(userData));
-          
-          console.log('Navigating to MainApp...');
-          
-          // Handle navigation differently for web vs native
-          if (Platform.OS === 'web') {
-            // For web, use window navigation
-            Alert.alert('Success', 'Welcome back!', [
-              {
-                text: 'OK',
-                onPress: () => {
-                  // Reload to trigger navigation
-                  window.location.href = '/';
-                }
-              }
-            ]);
-          } else {
-            // For native, use React Navigation
-            navigation.replace('MainApp');
-            Alert.alert('Success', 'Welcome back!');
-          }
+          showSuccess('Welcome back!');
+          navigation.replace('MainApp');
         } else {
-          console.error('Login failed:', result.error);
-          Alert.alert('Login Failed', result.error || 'Invalid credentials');
+          setErrors({ ...errors, email: result.error || 'Invalid credentials' });
+          handleError(result.error || 'Invalid credentials');
         }
-      } catch (error) {
-        console.error('Login error:', error);
-        Alert.alert('Error', 'An unexpected error occurred. Please try again.');
-      }
-    } else {
-      // Registration validation
-      if (!fullName || !email || !password || !confirmPassword) {
-        Alert.alert('Error', 'Please fill in all fields');
-        setIsLoading(false);
-        return;
-      }
-      
-      if (password !== confirmPassword) {
-        Alert.alert('Error', 'Passwords do not match');
-        setIsLoading(false);
-        return;
-      }
-      
-      try {
-        console.log('Attempting registration with:', email);
-        const result = await registerUser({
+      } else {
+        const result = await AuthService.registerUser({
           email,
           password,
-          phone: '+251900000000', // Default phone
+          phone: '+251900000000',
           fullName,
           role: 'customer',
         });
-        console.log('Registration result:', result);
-        
         if (result.success) {
-          // Ensure consistent user data structure
           const userData = {
             id: result.profile.id,
             ...result.profile,
             name: result.profile.full_name,
             fullName: result.profile.full_name,
-            memberSince: result.profile.created_at,
-            avatar: result.profile.full_name?.charAt(0) || 'U',
           };
-          
-          console.log('Setting user data:', userData);
           dispatch(setUser(userData));
-          
-          console.log('Navigating to MainApp...');
-          
-          // Handle navigation differently for web vs native
-          if (Platform.OS === 'web') {
-            // For web, use window navigation
-            Alert.alert('Success', 'Account created successfully!', [
-              {
-                text: 'OK',
-                onPress: () => {
-                  // Reload to trigger navigation
-                  window.location.href = '/';
-                }
-              }
-            ]);
-          } else {
-            // For native, use React Navigation
-            navigation.replace('MainApp');
-            Alert.alert('Success', 'Account created successfully!');
-          }
+          showSuccess('Account created!');
+          navigation.replace('MainApp');
         } else {
-          console.error('Registration failed:', result.error);
-          Alert.alert('Registration Failed', result.error || 'Could not create account');
+          setErrors({ ...errors, email: result.error || 'Could not create account' });
+          handleError(result.error || 'Could not create account');
         }
-      } catch (error) {
-        console.error('Registration error:', error);
-        Alert.alert('Error', 'An unexpected error occurred. Please try again.');
       }
+    } catch (error) {
+      setErrors({ ...errors, email: error.message || 'An error occurred' });
+      handleError(error, error.message || 'An error occurred');
+    } finally {
+      setIsLoading(false);
     }
-    
-    setIsLoading(false);
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <View style={styles.content}>
-        <Text style={styles.title}>{isLogin ? 'Welcome Back' : 'Create Account'}</Text>
-        <Text style={styles.subtitle}>
-          {isLogin ? 'Sign in to continue' : 'Sign up to get started'}
-        </Text>
+    <View style={styles.container}>
+      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      <KeyboardAvoidingView 
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.keyboardView}
+      >
+        <ScrollView 
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Header */}
+          <View style={styles.header}>
+            <TouchableOpacity 
+              style={styles.backButton}
+              onPress={() => navigation.goBack()}
+            >
+              <Text style={styles.backIcon}>←</Text>
+            </TouchableOpacity>
+            <Text style={styles.title}>
+              {isLogin ? 'Welcome Back' : 'Create Account'}
+            </Text>
+            <Text style={styles.subtitle}>
+              {isLogin ? 'Sign in to continue' : 'Join Ethioz Rent today'}
+            </Text>
+          </View>
 
-        <View style={styles.form}>
-          {!isLogin && (
+          {/* Form */}
+          <View style={styles.form}>
+            {!isLogin && (
+              <View style={styles.inputGroup}>
+                <Text style={styles.label}>Full Name</Text>
+                <TextInput
+                  style={[styles.input, errors.fullName && styles.inputError]}
+                  value={fullName}
+                  onChangeText={handleFullNameChange}
+                  placeholder="John Doe"
+                  placeholderTextColor="#999"
+                  autoCapitalize="words"
+                  editable={!isLoading}
+                />
+                {errors.fullName ? <Text style={styles.errorText}>{errors.fullName}</Text> : null}
+              </View>
+            )}
+
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>Full Name</Text>
+              <Text style={styles.label}>Email</Text>
               <TextInput
-                style={styles.input}
-                value={fullName}
-                onChangeText={setFullName}
-                placeholder="Enter your full name"
-                autoCapitalize="words"
+                style={[styles.input, errors.email && styles.inputError]}
+                value={email}
+                onChangeText={handleEmailChange}
+                placeholder="you@example.com"
+                placeholderTextColor="#999"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                editable={!isLoading}
               />
+              {errors.email ? <Text style={styles.errorText}>{errors.email}</Text> : null}
             </View>
-          )}
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Email</Text>
-            <TextInput
-              style={styles.input}
-              value={email}
-              onChangeText={setEmail}
-              placeholder="Enter your email"
-              keyboardType="email-address"
-              autoCapitalize="none"
-            />
-          </View>
-
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Password</Text>
-            <TextInput
-              style={styles.input}
-              value={password}
-              onChangeText={setPassword}
-              placeholder="Enter your password"
-              secureTextEntry
-            />
-          </View>
-
-          {!isLogin && (
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>Confirm Password</Text>
+              <Text style={styles.label}>Password</Text>
               <TextInput
-                style={styles.input}
-                value={confirmPassword}
-                onChangeText={setConfirmPassword}
-                placeholder="Confirm your password"
+                style={[styles.input, errors.password && styles.inputError]}
+                value={password}
+                onChangeText={handlePasswordChange}
+                placeholder="••••••••"
+                placeholderTextColor="#999"
                 secureTextEntry
+                editable={!isLoading}
               />
+              {errors.password ? <Text style={styles.errorText}>{errors.password}</Text> : null}
             </View>
-          )}
 
-          {/* Submit Button - Made more prominent */}
+            {!isLogin && (
+              <View style={styles.inputGroup}>
+                <Text style={styles.label}>Confirm Password</Text>
+                <TextInput
+                  style={[styles.input, errors.confirmPassword && styles.inputError]}
+                  value={confirmPassword}
+                  onChangeText={handleConfirmPasswordChange}
+                  placeholder="••••••••"
+                  placeholderTextColor="#999"
+                  secureTextEntry
+                  editable={!isLoading}
+                />
+                {errors.confirmPassword ? <Text style={styles.errorText}>{errors.confirmPassword}</Text> : null}
+              </View>
+            )}
+
+            {/* Primary CTA */}
+            <TouchableOpacity
+              style={[styles.primaryButton, isLoading && styles.buttonDisabled]}
+              onPress={handleAuth}
+              activeOpacity={0.85}
+              disabled={isLoading}
+            >
+              {isLoading ? (
+                <ActivityIndicator color="#0A0A0A" />
+              ) : (
+                <Text style={styles.primaryButtonText}>
+                  {isLogin ? 'Sign In' : 'Create Account'}
+                </Text>
+              )}
+            </TouchableOpacity>
+
+            {/* Toggle Auth Mode */}
+            <TouchableOpacity
+              style={styles.toggleContainer}
+              onPress={() => {
+                setIsLogin(!isLogin);
+                setFullName('');
+                setEmail('');
+                setPassword('');
+                setConfirmPassword('');
+                setErrors({ fullName: '', email: '', password: '', confirmPassword: '' });
+              }}
+              disabled={isLoading}
+            >
+              <Text style={styles.toggleText}>
+                {isLogin ? "Don't have an account? " : "Already have an account? "}
+                <Text style={styles.toggleLink}>
+                  {isLogin ? 'Sign Up' : 'Sign In'}
+                </Text>
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Guest Access */}
           <TouchableOpacity
-            style={[styles.button, styles.primaryButton]}
-            onPress={handleAuth}
-            activeOpacity={0.8}
+            style={styles.guestButton}
+            onPress={() => navigation.navigate('MainApp')}
             disabled={isLoading}
           >
-            <Text style={styles.buttonText}>
-              {isLoading ? 'PROCESSING...' : (isLogin ? 'SIGN IN' : 'CREATE ACCOUNT')}
-            </Text>
+            <Text style={styles.guestText}>Continue as Guest</Text>
           </TouchableOpacity>
-
-          {/* Additional visual indicator */}
-          <View style={styles.buttonIndicator}>
-            <Text style={styles.buttonIndicatorText}>
-              ↑ {isLogin ? 'Click to Sign In' : 'Click to Create Account'} ↑
-            </Text>
-          </View>
-
-          <TouchableOpacity
-            style={styles.toggleContainer}
-            onPress={() => {
-              setIsLogin(!isLogin);
-              // Reset form when toggling
-              setFullName('');
-              setEmail('');
-              setPassword('');
-              setConfirmPassword('');
-            }}
-          >
-            <Text style={styles.toggleText}>
-              {isLogin ? "Don't have an account? " : "Already have an account? "}
-              <Text style={styles.toggleLink}>
-                {isLogin ? 'Sign Up' : 'Sign In'}
-              </Text>
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        <TouchableOpacity
-          style={styles.guestButton}
-          onPress={() => {
-            const guestData = {
-              id: 0,
-              name: 'Guest User',
-              fullName: 'Guest User', // Add fullName for consistency
-              email: 'guest@example.com',
-              role: 'Guest',
-              memberSince: 'Today',
-              avatar: 'G',
-            };
-            dispatch(setUser(guestData));
-            navigation.navigate('MainApp');
-          }}
-        >
-          <Text style={styles.guestText}>Continue as Guest</Text>
-        </TouchableOpacity>
-      </View>
-    </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
-    flexGrow: 1,
-    backgroundColor: colors.background,
+    flex: 1,
+    backgroundColor: '#FFFFFF',
   },
-  content: {
-    padding: 20,
-    paddingTop: 40,
+  keyboardView: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingHorizontal: 24,
+    paddingBottom: 30,
+  },
+
+  // Header
+  header: {
+    paddingTop: Platform.OS === 'android' ? 20 : 60,
+    marginBottom: 32,
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+  backIcon: {
+    fontSize: 28,
+    color: '#0A0A0A',
   },
   title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: colors.text,
-    textAlign: 'center',
-    marginBottom: 10,
+    fontSize: 32,
+    fontWeight: '800',
+    color: '#0A0A0A',
+    marginBottom: 8,
+    letterSpacing: -0.5,
   },
   subtitle: {
     fontSize: 16,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    marginBottom: 30,
+    color: '#666',
+    fontWeight: '400',
   },
+
+  // Form
   form: {
-    backgroundColor: colors.white,
-    borderRadius: 15,
-    padding: 20,
-    elevation: 5,
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
-    marginBottom: 20,
+    marginBottom: 24,
   },
   inputGroup: {
     marginBottom: 20,
   },
   label: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: '600',
-    color: colors.text,
+    color: '#0A0A0A',
     marginBottom: 8,
   },
   input: {
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 10,
-    padding: 15,
+    height: 52,
+    borderWidth: 1.5,
+    borderColor: '#E0E0E0',
+    borderRadius: 12,
+    paddingHorizontal: 16,
     fontSize: 16,
-    backgroundColor: '#fafafa',
+    backgroundColor: '#FAFAFA',
+    color: '#0A0A0A',
   },
-  button: {
-    padding: 15,
-    borderRadius: 10,
-    alignItems: 'center',
-    marginVertical: 10,
+  inputError: {
+    borderColor: '#FF3B30',
+    backgroundColor: '#FFF5F5',
   },
+  errorText: {
+    color: '#FF3B30',
+    fontSize: 13,
+    marginTop: 6,
+    fontWeight: '500',
+  },
+
+  // Buttons
   primaryButton: {
-    backgroundColor: colors.primary,
-  },
-  buttonText: {
-    color: colors.white,
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-  buttonIndicator: {
+    backgroundColor: '#FF9800',
+    height: 56,
+    borderRadius: 28,
+    justifyContent: 'center',
     alignItems: 'center',
-    marginVertical: 10,
+    marginTop: 8,
+    shadowColor: '#FF9800',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+    elevation: 8,
   },
-  buttonIndicatorText: {
-    color: colors.textSecondary,
-    fontSize: 14,
+  buttonDisabled: {
+    opacity: 0.6,
+  },
+  primaryButtonText: {
+    color: '#0A0A0A',
+    fontSize: 17,
+    fontWeight: '700',
+    letterSpacing: 0.5,
   },
   toggleContainer: {
-    padding: 15,
+    paddingVertical: 20,
     alignItems: 'center',
   },
   toggleText: {
-    fontSize: 16,
-    color: colors.textSecondary,
+    fontSize: 15,
+    color: '#666',
+    fontWeight: '400',
   },
   toggleLink: {
-    color: colors.primary,
-    fontWeight: 'bold',
+    color: '#FF9800',
+    fontWeight: '600',
   },
   guestButton: {
-    backgroundColor: colors.white,
-    padding: 15,
-    borderRadius: 10,
+    backgroundColor: 'transparent',
+    height: 52,
+    borderRadius: 26,
+    borderWidth: 1.5,
+    borderColor: '#E0E0E0',
+    justifyContent: 'center',
     alignItems: 'center',
-    elevation: 3,
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 5,
   },
   guestText: {
-    color: colors.primary,
+    color: '#666',
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: '600',
   },
 });
 

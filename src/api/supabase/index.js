@@ -30,6 +30,9 @@ export * as DisputeService from './dispute.service';
 // Admin Functions
 export * as AdminService from './admin.service';
 
+// Corporate Management
+export * as CorporateService from './corporate.service';
+
 // Default export with all services
 export default {
   Auth: require('./auth.service').default,
@@ -40,4 +43,5 @@ export default {
   Notification: require('./notification.service').default,
   Dispute: require('./dispute.service').default,
   Admin: require('./admin.service').default,
+  Corporate: require('./corporate.service').default,
 };

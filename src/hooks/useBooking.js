@@ -5,14 +5,16 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useSelector } from 'react-redux';
-import {
+import { BookingService } from '../api';
+
+const {
   createBooking,
   getCustomerBookings,
   getVendorBookings,
   approveBooking,
   rejectBooking,
   checkAvailability,
-} from '../api';
+} = BookingService;
 
 /**
  * Hook to fetch user's bookings

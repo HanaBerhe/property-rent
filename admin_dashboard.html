@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html>
+
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,11 +13,12 @@
             box-sizing: border-box;
             font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
         }
+
         body {
             background-color: #f8f9fa;
             overflow-x: hidden;
         }
-        
+
         /* Header Styles */
         .header {
             position: fixed;
@@ -28,9 +30,9 @@
             justify-content: space-between;
             align-items: center;
             z-index: 1000;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
         }
-        
+
         .logo {
             color: white;
             font-size: 22px;
@@ -38,17 +40,17 @@
             display: flex;
             align-items: center;
         }
-        
+
         .logo i {
             margin-right: 10px;
         }
-        
+
         .user-info {
             display: flex;
             align-items: center;
             color: white;
         }
-        
+
         .user-avatar {
             width: 40px;
             height: 40px;
@@ -60,7 +62,7 @@
             font-weight: bold;
             margin-left: 15px;
         }
-        
+
         /* Sidebar */
         .sidebar {
             position: fixed;
@@ -69,19 +71,19 @@
             width: 250px;
             height: calc(100vh - 70px);
             background: white;
-            box-shadow: 2px 0 10px rgba(0,0,0,0.05);
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.05);
             padding: 20px 0;
             z-index: 999;
         }
-        
+
         .sidebar-menu {
             list-style: none;
         }
-        
+
         .sidebar-menu li {
             margin-bottom: 5px;
         }
-        
+
         .sidebar-menu a {
             display: flex;
             align-items: center;
@@ -90,18 +92,19 @@
             color: #7f8c8d;
             transition: all 0.3s ease;
         }
-        
-        .sidebar-menu a:hover, .sidebar-menu a.active {
+
+        .sidebar-menu a:hover,
+        .sidebar-menu a.active {
             background: #f8f9fa;
             color: #9b59b6;
             border-left: 4px solid #9b59b6;
         }
-        
+
         .sidebar-menu i {
             margin-right: 15px;
             font-size: 1.2rem;
         }
-        
+
         /* Main Content */
         .main-content {
             margin-top: 70px;
@@ -109,51 +112,51 @@
             padding: 20px;
             min-height: calc(100vh - 120px);
         }
-        
+
         .dashboard-header {
             background: linear-gradient(135deg, #9b59b6, #8e44ad);
             color: white;
             border-radius: 15px;
             padding: 25px;
             margin-bottom: 25px;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
         }
-        
+
         .dashboard-header h1 {
             font-size: 2rem;
             margin-bottom: 10px;
         }
-        
+
         .dashboard-header p {
             opacity: 0.9;
         }
-        
+
         .admin-stats-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
             gap: 20px;
             margin-bottom: 30px;
         }
-        
+
         .admin-stat-card {
             background: white;
             border-radius: 15px;
             padding: 20px;
             text-align: center;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
         }
-        
+
         .admin-stat-value {
             font-size: 2rem;
             font-weight: bold;
             color: #9b59b6;
             margin: 10px 0;
         }
-        
+
         .stat-label {
             color: #7f8c8d;
         }
-        
+
         .section-title {
             font-size: 1.5rem;
             color: #2c3e50;
@@ -162,7 +165,7 @@
             justify-content: space-between;
             align-items: center;
         }
-        
+
         .btn {
             background: #9b59b6;
             color: white;
@@ -174,118 +177,119 @@
             transition: background 0.3s ease;
             display: inline-block;
         }
-        
+
         .btn:hover {
             background: #8e44ad;
         }
-        
+
         .pending-table {
             background: white;
             border-radius: 15px;
             overflow: hidden;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
             margin-bottom: 30px;
         }
-        
+
         table {
             width: 100%;
             border-collapse: collapse;
         }
-        
-        th, td {
+
+        th,
+        td {
             padding: 15px;
             text-align: left;
             border-bottom: 1px solid #eee;
         }
-        
+
         th {
             background: #f8f9fa;
             color: #2c3e50;
             font-weight: 600;
         }
-        
+
         tr:last-child td {
             border-bottom: none;
         }
-        
+
         tr:hover td {
             background: #f8f9fa;
         }
-        
+
         .status-badge {
             padding: 5px 10px;
             border-radius: 20px;
             font-size: 0.8rem;
             font-weight: bold;
         }
-        
+
         .status-pending {
             background: #fef9e7;
             color: #f39c12;
         }
-        
+
         .status-approved {
             background: #eafaf1;
             color: #27ae60;
         }
-        
+
         .status-rejected {
             background: #fadbd8;
             color: #e74c3c;
         }
-        
+
         .action-buttons {
             display: flex;
             gap: 10px;
         }
-        
+
         .btn-small {
             padding: 5px 10px;
             font-size: 0.9rem;
         }
-        
+
         .btn-success {
             background: #27ae60;
         }
-        
+
         .btn-success:hover {
             background: #229954;
         }
-        
+
         .btn-danger {
             background: #e74c3c;
         }
-        
+
         .btn-danger:hover {
             background: #c0392b;
         }
-        
+
         .btn-warning {
             background: #f39c12;
         }
-        
+
         .btn-warning:hover {
             background: #d68910;
         }
-        
+
         /* Recent Activity */
         .activity-feed {
             background: white;
             border-radius: 15px;
             padding: 20px;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
         }
-        
+
         .activity-item {
             display: flex;
             padding: 15px 0;
             border-bottom: 1px solid #eee;
         }
-        
+
         .activity-item:last-child {
             border-bottom: none;
         }
-        
+
         .activity-icon {
             width: 40px;
             height: 40px;
@@ -297,63 +301,64 @@
             margin-right: 15px;
             flex-shrink: 0;
         }
-        
+
         .activity-content {
             flex: 1;
         }
-        
+
         .activity-title {
             font-weight: 500;
             color: #2c3e50;
             margin-bottom: 5px;
         }
-        
+
         .activity-time {
             font-size: 0.8rem;
             color: #7f8c8d;
         }
-        
+
         /* Responsive Design */
         @media (max-width: 992px) {
             .sidebar {
                 width: 70px;
             }
-            
+
             .sidebar-menu span {
                 display: none;
             }
-            
+
             .sidebar-menu i {
                 margin-right: 0;
                 font-size: 1.5rem;
             }
-            
+
             .sidebar-menu a {
                 justify-content: center;
                 padding: 20px 0;
             }
-            
+
             .main-content {
                 margin-left: 70px;
             }
         }
-        
+
         @media (max-width: 768px) {
             .sidebar {
                 width: 0;
                 overflow: hidden;
             }
-            
+
             .main-content {
                 margin-left: 0;
             }
-            
+
             .admin-stats-grid {
                 grid-template-columns: 1fr 1fr;
             }
         }
     </style>
 </head>
+
 <body>
     <!-- Header -->
     <header class="header">
@@ -387,7 +392,7 @@
             <h1>Administrator Dashboard</h1>
             <p>Manage users, properties, and platform operations</p>
         </div>
-        
+
         <div class="admin-stats-grid">
             <div class="admin-stat-card">
                 <div class="stat-label">Total Users</div>
@@ -410,12 +415,12 @@
                 <div class="stat-label">+15% from last month</div>
             </div>
         </div>
-        
+
         <div class="section-title">
             <span>Pending Property Approvals</span>
             <a href="#" class="btn">View All</a>
         </div>
-        
+
         <div class="pending-table">
             <table>
                 <thead>
@@ -488,12 +493,12 @@
                 </tbody>
             </table>
         </div>
-        
+
         <div class="section-title">
             <span>User Management</span>
             <a href="#" class="btn">View All Users</a>
         </div>
-        
+
         <div class="pending-table">
             <table>
                 <thead>
@@ -548,7 +553,7 @@
                     </tr>
                     <tr>
                         <td>Ethio Rentals Co.</td>
-                        <td>rentals@ethiorentals.com</td>
+                        <td>rentals@ethiozrent.com</td>
                         <td>Company Owner</td>
                         <td><span class="status-badge status-pending">Pending</span></td>
                         <td>2023-05-10</td>
@@ -562,11 +567,11 @@
                 </tbody>
             </table>
         </div>
-        
+
         <div class="section-title">
             <span>Recent Activity</span>
         </div>
-        
+
         <div class="activity-feed">
             <div class="activity-item">
                 <div class="activity-icon">
@@ -609,9 +614,10 @@
 
     <script>
         // Simple sidebar toggle for mobile
-        document.addEventListener('DOMContentLoaded', function() {
+        document.addEventListener('DOMContentLoaded', function () {
             console.log('Admin dashboard loaded');
         });
     </script>
 </body>
+
 </html>

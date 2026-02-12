@@ -11,6 +11,8 @@ import PropertiesScreen from '../screens/main/PropertiesScreen';
 import PropertyDetailsScreen from '../screens/main/PropertyDetailsScreen';
 import AddPropertyScreen from '../screens/main/AddPropertyScreen';
 import ProfileScreen from '../screens/ProfileScreen';
+import EquipmentBrowseScreen from '../screens/EquipmentBrowseScreen';
+import EquipmentDetailsScreen from '../screens/EquipmentDetailsScreen';
 import ContractListScreen from '../screens/contracts/ContractListScreen';
 import ContractDetailsScreen from '../screens/contracts/ContractDetailsScreen';
 import CreateContractScreen from '../screens/contracts/CreateContractScreen';
@@ -49,7 +51,12 @@ function HomeStack() {
     <Stack.Navigator>
       <Stack.Screen 
         name="Home" 
-        component={HeroScreen} 
+        component={EquipmentBrowseScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="EquipmentDetails" 
+        component={EquipmentDetailsScreen} 
         options={{ headerShown: false }} 
       />
       <Stack.Screen 

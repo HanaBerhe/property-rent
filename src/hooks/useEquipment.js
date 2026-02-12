@@ -5,7 +5,9 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
-import { getEquipment, getEquipmentById } from '../api';
+import { EquipmentService } from '../api';
+
+const { getEquipment, getEquipmentById } = EquipmentService;
 
 /**
  * Hook to fetch equipment list with filters

@@ -1,14 +1,14 @@
 {
   "expo": {
-    "name": "PropertyRentApp",
-    "slug": "property-rent-app",
+    "name": "EthiozRentApp",
+    "slug": "ethioz-rent-app",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./src/assets/icon.png",
+    "icon": "./src/assets/icon.svg",
     "userInterfaceStyle": "light",
     "sdkVersion": "54.0.0",
     "splash": {
-      "image": "./src/assets/splash.png",
+      "image": "./src/assets/splash.svg",
       "resizeMode": "contain",
       "backgroundColor": "#9b59b6"
     },
@@ -20,13 +20,27 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./src/assets/adaptive-icon.png",
+        "foregroundImage": "./src/assets/icon.svg",
         "backgroundColor": "#9b59b6"
       }
     },
     "web": {
       "favicon": "./src/assets/favicon.png"
     },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "The app accesses your photos to let you upload property images."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Allow $(PRODUCT_NAME) to use your location."
+        }
+      ]
+    ],
     "extra": {
       "eas": {
         "projectId": ""

@@ -1,18 +1,24 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { IconButton } from 'react-native-paper';
 import colors from '../../themes/colors';
 import CustomButton from './CustomButton';
 
 const PropertyCard = ({ property, onRent, onViewDetails }) => {
+  const isUrl = property.image?.startsWith('file') || property.image?.startsWith('http');
+
   return (
     <View style={styles.card}>
-      <View style={[styles.image, { backgroundColor: colors.primary }]}>
-        <IconButton 
-          icon={property.image} 
-          size={40} 
-          iconColor={colors.white} 
-        />
+      <View style={[styles.image, { backgroundColor: isUrl ? '#f0f0f0' : colors.primary }]}>
+        {isUrl ? (
+          <Image source={{ uri: property.image }} style={styles.realImage} resizeMode="cover" />
+        ) : (
+          <IconButton 
+            icon={property.image || 'home'} 
+            size={40} 
+            iconColor={colors.white} 
+          />
+        )}
       </View>
       
       <View style={styles.details}>
@@ -74,6 +80,10 @@ const styles = StyleSheet.create({
     height: 180,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  realImage: {
+    width: '100%',
+    height: '100%',
   },
   details: {
     padding: 20,
