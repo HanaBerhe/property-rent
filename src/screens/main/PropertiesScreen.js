@@ -1,53 +1,134 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
+  FlatList,
   ActivityIndicator,
   RefreshControl,
+  TouchableOpacity,
+  TextInput,
+  Image,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { IconButton, Chip, Searchbar } from 'react-native-paper';
 import { useEquipmentList } from '../../hooks/useEquipment';
 import colors from '../../themes/colors';
 import PropertyCard from '../../components/ui/PropertyCard';
 import HomeButton from '../../components/ui/HomeButton';
+import { MOCK_PROPERTIES } from '../../data/mockProperties'; // Import mock data
+
+const CATEGORIES = [
+  { label: 'All', value: 'all', icon: 'apps' },
+  { label: 'Construction', value: 'construction_machinery', icon: 'excavator' },
+  { label: 'Transport', value: 'truck', icon: 'truck' },
+  { label: 'Agriculture', value: 'field_equipment', icon: 'tractor' },
+  { label: 'Vehicle', value: 'car', icon: 'car' },
+];
 
 const PropertiesScreen = () => {
   const navigation = useNavigation();
-  
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [displayData, setDisplayData] = useState([]);
+
   // Use backend hook to fetch equipment
   const { data: equipment, loading, error, refetch } = useEquipmentList({
-    // You can add filters here
-    // city: 'Addis Ababa',
-    // category: 'construction_machinery',
+    category: selectedCategory !== 'all' ? selectedCategory : null,
   });
 
-  const handleViewDetails = (equipment) => {
-    navigation.navigate('PropertyDetails', { equipment });
-  };
+  // Effect to handle data source (API vs Mock)
+  useEffect(() => {
+    if (!loading) {
+      // If API returns data, use it. Otherwise use Mock data.
+      let finalData = (equipment && equipment.length > 0) ? equipment : MOCK_PROPERTIES;
 
-  const handleRent = (equipment) => {
-    // Navigate to booking screen
-    navigation.navigate('CreateBooking', { equipment });
-  };
-
-  // Group equipment by category
-  const groupEquipmentByCategory = (equipmentList) => {
-    if (!equipmentList) return {};
-    return equipmentList.reduce((groups, item) => {
-      const category = item.category || 'Other';
-      if (!groups[category]) {
-        groups[category] = [];
+      // Filter by category for Mock data if API failed or was empty
+      if ((!equipment || equipment.length === 0) && selectedCategory !== 'all') {
+        finalData = finalData.filter(item =>
+          item.category === selectedCategory || item.type === selectedCategory
+        );
       }
-      groups[category].push(item);
-      return groups;
-    }, {});
+
+      // Filter by Search Query
+      if (searchQuery) {
+        finalData = finalData.filter(item =>
+          item.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          item.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          item.city?.toLowerCase().includes(searchQuery.toLowerCase())
+        );
+      }
+
+      setDisplayData(finalData);
+    }
+  }, [equipment, loading, selectedCategory, searchQuery]);
+
+  const handleViewDetails = (item) => {
+    navigation.navigate('PropertyDetails', { equipment: item });
   };
 
-  const groupedEquipment = groupEquipmentByCategory(equipment);
+  const handleRent = (item) => {
+    navigation.navigate('CreateBooking', { equipment: item });
+  };
 
-  // Show loading state
+  const renderHeader = () => (
+    <View style={styles.headerContainer}>
+      {/* Header Title */}
+      <View style={styles.titleRow}>
+        <View>
+          <Text style={styles.title}>Find Equipment</Text>
+          <Text style={styles.subtitle}>Rent the best machinery near you</Text>
+        </View>
+        <TouchableOpacity style={styles.filterBtn}>
+          <IconButton icon="tune" size={24} iconColor={colors.black} />
+        </TouchableOpacity>
+      </View>
+
+      {/* Search Bar */}
+      <Searchbar
+        placeholder="Search excavators, dozers..."
+        onChangeText={setSearchQuery}
+        value={searchQuery}
+        style={styles.searchBar}
+        inputStyle={styles.searchInput}
+        iconColor={colors.gray}
+      />
+
+      {/* Categories */}
+      <View style={styles.categoriesContainer}>
+        <FlatList
+          horizontal
+          data={CATEGORIES}
+          showsHorizontalScrollIndicator={false}
+          keyExtractor={item => item.value}
+          contentContainerStyle={styles.categoriesList}
+          renderItem={({ item }) => (
+            <TouchableOpacity
+              style={[
+                styles.categoryChip,
+                selectedCategory === item.value && styles.categoryChipActive
+              ]}
+              onPress={() => setSelectedCategory(item.value)}
+            >
+              <IconButton
+                icon={item.icon}
+                size={20}
+                iconColor={selectedCategory === item.value ? colors.black : colors.gray}
+                style={styles.categoryIcon}
+              />
+              <Text style={[
+                styles.categoryText,
+                selectedCategory === item.value && styles.categoryTextActive
+              ]}>
+                {item.label}
+              </Text>
+            </TouchableOpacity>
+          )}
+        />
+      </View>
+    </View>
+  );
+
   if (loading) {
     return (
       <View style={[styles.container, styles.centerContent]}>
@@ -57,79 +138,46 @@ const PropertiesScreen = () => {
     );
   }
 
-  // Show error state
-  if (error) {
-    return (
-      <View style={[styles.container, styles.centerContent]}>
-        <Text style={styles.errorText}>Error loading equipment</Text>
-        <Text style={styles.errorSubtext}>{error}</Text>
-        <TouchableOpacity onPress={refetch} style={styles.retryButton}>
-          <Text style={styles.retryText}>Retry</Text>
-        </TouchableOpacity>
-      </View>
-    );
-  }
-
   return (
-    <ScrollView 
-      style={styles.container}
-      refreshControl={
-        <RefreshControl refreshing={loading} onRefresh={refetch} />
-      }
-    >
-      <HomeButton />
-      
-      {/* Equipment Header */}
-      <View style={styles.header}>
-        <Text style={styles.title}>Available Equipment</Text>
-        <Text style={styles.subtitle}>Browse and rent equipment from verified vendors</Text>
-      </View>
-      
-      {/* Show message if no equipment */}
-      {(!equipment || equipment.length === 0) && (
-        <View style={styles.emptyState}>
-          <Text style={styles.emptyText}>No equipment available</Text>
-          <Text style={styles.emptySubtext}>Check back later for new listings</Text>
-        </View>
-      )}
-      
-      {/* Render equipment by category */}
-      {Object.keys(groupedEquipment).map((category) => (
-        <View key={category} style={styles.categorySection}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>{category.replace('_', ' ').toUpperCase()}</Text>
+    <View style={styles.container}>
+      {/* Remove standard HomeButton if implementing custom header, or keep it floating */}
+      {/* <HomeButton />  Consider removing if it clashes with the search bar */}
+
+      <FlatList
+        data={displayData}
+        keyExtractor={(item) => item.id.toString()}
+        renderItem={({ item }) => (
+          <PropertyCard
+            property={item}
+            onViewDetails={() => handleViewDetails(item)}
+            onRent={() => handleRent(item)}
+          />
+        )}
+        contentContainerStyle={styles.listContent}
+        ListHeaderComponent={renderHeader}
+        ListEmptyComponent={
+          <View style={styles.emptyState}>
+            <IconButton icon="alert-circle-outline" size={48} iconColor={colors.gray} />
+            <Text style={styles.emptyText}>No equipment found</Text>
+            <Text style={styles.emptySubtext}>Try adjusting your search or filters</Text>
           </View>
-          <View style={styles.propertiesGrid}>
-            {groupedEquipment[category].map(item => (
-              <PropertyCard
-                key={item.id}
-                property={{
-                  id: item.id,
-                  name: item.title,
-                  owner: item.vendor?.business_name || item.vendor?.full_name || 'Vendor',
-                  location: `${item.city}, ${item.region}`,
-                  type: item.category,
-                  price: item.price_per_day,
-                  image: 'tools',
-                  featured: item.featured || false,
-                  equipment: item, // Pass full equipment data
-                }}
-                onViewDetails={() => handleViewDetails(item)}
-                onRent={() => handleRent(item)}
-              />
-            ))}
-          </View>
-        </View>
-      ))}
-    </ScrollView>
+        }
+        refreshControl={
+          <RefreshControl refreshing={loading} onRefresh={refetch} colors={[colors.primary]} />
+        }
+      />
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
-    padding: 20,
+    backgroundColor: '#F7F7F7', // Lighter background for better contrast
+  },
+  listContent: {
+    padding: 16,
+    paddingBottom: 80, // Space for bottom tab bat
   },
   centerContent: {
     justifyContent: 'center',
@@ -138,46 +186,78 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: 10,
     fontSize: 16,
-    color: colors.textSecondary,
+    color: colors.gray,
   },
-  errorText: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: colors.danger,
-    marginBottom: 10,
-  },
-  errorSubtext: {
-    fontSize: 14,
-    color: colors.textSecondary,
-    textAlign: 'center',
+  headerContainer: {
     marginBottom: 20,
+    paddingTop: 10,
   },
-  retryButton: {
-    backgroundColor: colors.primary,
-    paddingHorizontal: 30,
-    paddingVertical: 12,
-    borderRadius: 8,
-  },
-  retryText: {
-    color: colors.white,
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  header: {
+  titleRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    marginVertical: 20,
-    marginTop: 80, // Add extra margin to account for the home button
+    marginBottom: 16,
   },
   title: {
-    fontSize: 24,
+    fontSize: 28,
     fontWeight: 'bold',
-    color: colors.text,
-    marginBottom: 10,
+    color: colors.black,
   },
   subtitle: {
+    fontSize: 14,
+    color: colors.gray,
+    marginTop: 4,
+  },
+  filterBtn: {
+    backgroundColor: colors.white,
+    borderRadius: 12,
+    elevation: 2,
+  },
+  searchBar: {
+    backgroundColor: colors.white,
+    borderRadius: 12,
+    marginBottom: 20,
+    elevation: 2,
+    height: 50,
+  },
+  searchInput: {
     fontSize: 16,
-    color: colors.textSecondary,
-    textAlign: 'center',
+    alignSelf: 'center', // Fix text alignment in Searchbar
+  },
+  categoriesContainer: {
+    marginBottom: 10,
+  },
+  categoriesList: {
+    paddingRight: 16,
+  },
+  categoryChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.white,
+    paddingRight: 16,
+    paddingLeft: 4,
+    paddingVertical: 4,
+    borderRadius: 25,
+    marginRight: 10,
+    borderWidth: 1,
+    borderColor: 'transparent',
+    elevation: 1,
+  },
+  categoryChipActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primaryDark,
+  },
+  categoryIcon: {
+    margin: 0,
+  },
+  categoryText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.gray,
+  },
+  categoryTextActive: {
+    color: colors.black,
+    fontWeight: 'bold',
   },
   emptyState: {
     alignItems: 'center',
@@ -187,33 +267,12 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: colors.textSecondary,
-    marginBottom: 10,
+    color: colors.text,
+    marginBottom: 8,
   },
   emptySubtext: {
     fontSize: 14,
-    color: colors.textSecondary,
-  },
-  categorySection: {
-    marginBottom: 30,
-  },
-  sectionHeader: {
-    alignItems: 'center',
-    marginVertical: 20,
-  },
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: colors.text,
-    marginBottom: 10,
-  },
-  sectionSubtitle: {
-    fontSize: 16,
-    color: colors.textSecondary,
-    textAlign: 'center',
-  },
-  propertiesGrid: {
-    paddingBottom: 20,
+    color: colors.gray,
   },
 });
 

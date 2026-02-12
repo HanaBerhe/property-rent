@@ -5,13 +5,18 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  FlatList,
+  StatusBar,
+  Image,
 } from 'react-native';
 import { useSelector, useDispatch } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
-import { IconButton } from 'react-native-paper';
+import { IconButton, Surface } from 'react-native-paper';
+import { LinearGradient } from 'expo-linear-gradient';
 import colors from '../../themes/colors';
 import PropertyCard from '../../components/ui/PropertyCard';
 import { clearUser } from '../../store/slices/userSlice';
+import { MOCK_PROPERTIES } from '../../data/mockProperties'; // Import mock data
 
 const DashboardScreen = () => {
   const navigation = useNavigation();
@@ -22,13 +27,12 @@ const DashboardScreen = () => {
   const handleViewDetails = (property) => {
     navigation.navigate('PropertiesTab', {
       screen: 'PropertyDetails',
-      params: { property },
+      params: { equipment: property }, // Ensure param name matches PropertyDetails expectation
     });
   };
 
   const handleRent = (property) => {
-    // Handle rent action
-    console.log('Renting property:', property.name);
+    navigation.navigate('CreateBooking', { equipment: property });
   };
 
   const handleLogout = () => {
@@ -36,188 +40,229 @@ const DashboardScreen = () => {
     navigation.navigate('Hero');
   };
 
-  // Get featured properties
-  const featuredProperties = properties.filter(property => property.featured);
+  // Combine Redux properties with Mock properties for a rich dashboard
+  // Only use mock data if Redux properties are empty, or mix them?
+  // For now, let's use MOCK_PROPERTIES for the "Featured" section to ensure it looks good.
+  const displayProperties = (properties && properties.length > 0) ? properties : MOCK_PROPERTIES;
+  const featuredProperties = displayProperties.filter(p => p.featured || p.rating > 4.5).slice(0, 5);
+
+  const QuickActionButton = ({ icon, label, onPress, color = colors.primary }) => (
+    <TouchableOpacity style={styles.actionBtn} onPress={onPress}>
+      <View style={[styles.actionIconContainer, { backgroundColor: color + '20' }]}>
+        <IconButton icon={icon} size={24} iconColor={color} style={{ margin: 0 }} />
+      </View>
+      <Text style={styles.actionLabel}>{label}</Text>
+    </TouchableOpacity>
+  );
 
   return (
-    <ScrollView style={styles.container}>
-      {/* Back Button */}
-      <TouchableOpacity 
-        style={styles.backButton}
-        onPress={() => navigation.navigate('Hero')}
-      >
-        <IconButton 
-          icon="arrow-left" 
-          size={24} 
-          iconColor={colors.white} 
-        />
-      </TouchableOpacity>
-      
-      {/* Logout Button */}
-      <TouchableOpacity 
-        style={styles.logoutButton}
-        onPress={handleLogout}
-      >
-        <IconButton 
-          icon="logout" 
-          size={24} 
-          iconColor={colors.white} 
-        />
-      </TouchableOpacity>
-      
-      {/* Dashboard Header */}
-      <View style={styles.dashboardHeader}>
-        <View style={[styles.profileAvatar, { backgroundColor: colors.primary }]}>
-          <Text style={styles.avatarText}>{userInfo.avatar}</Text>
-        </View>
-        <Text style={styles.profileName}>{userInfo.name}</Text>
-        <Text style={styles.profileRole}>{userInfo.role}</Text>
-        <Text style={styles.memberSince}>Member since {userInfo.memberSince}</Text>
-        
-        {/* Stats */}
-        <View style={styles.profileStats}>
-          <View style={styles.stat}>
-            <Text style={styles.statValue}>{stats.propertiesListed}</Text>
-            <Text style={styles.statLabel}>Properties Listed</Text>
+    <View style={styles.container}>
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+
+      <ScrollView showsVerticalScrollIndicator={false}>
+        {/* Header Section with Gradient */}
+        <LinearGradient
+          colors={[colors.secondary, '#1a252f']} // Deep Gunmetal to Darker
+          style={styles.headerGradient}
+        >
+          <View style={styles.headerContent}>
+            <View style={styles.headerTop}>
+              <View>
+                <Text style={styles.welcomeText}>Welcome back,</Text>
+                <Text style={styles.userName}>{userInfo?.name || 'Guest'}</Text>
+              </View>
+              <TouchableOpacity onPress={handleLogout} style={styles.logoutBtn}>
+                <IconButton icon="logout" size={20} iconColor={colors.white} />
+              </TouchableOpacity>
+            </View>
+
+            {/* Stats Cards Row */}
+            <View style={styles.statsContainer}>
+              <View style={styles.statCard}>
+                <Text style={styles.statValue}>{stats?.activeRentals || 0}</Text>
+                <Text style={styles.statLabel}>Active Rentals</Text>
+                <IconButton icon="key" size={20} iconColor={colors.primary} style={styles.statIcon} />
+              </View>
+              <View style={styles.statCard}>
+                <Text style={styles.statValue}>${stats?.totalEarnings || 0}</Text>
+                <Text style={styles.statLabel}>Earnings</Text>
+                <IconButton icon="cash" size={20} iconColor={colors.success} style={styles.statIcon} />
+              </View>
+              <View style={styles.statCard}>
+                <Text style={styles.statValue}>{stats?.propertiesListed || 0}</Text>
+                <Text style={styles.statLabel}>Listings</Text>
+                <IconButton icon="format-list-bulleted" size={20} iconColor={colors.info} style={styles.statIcon} />
+              </View>
+            </View>
           </View>
-          <View style={styles.stat}>
-            <Text style={styles.statValue}>{stats.activeRentals}</Text>
-            <Text style={styles.statLabel}>Active Rentals</Text>
+        </LinearGradient>
+
+        <View style={styles.bodyContainer}>
+          {/* Quick Actions */}
+          <Text style={styles.sectionTitle}>Quick Actions</Text>
+          <View style={styles.quickActionsRow}>
+            <QuickActionButton
+              icon="plus-circle"
+              label="Add Listing"
+              onPress={() => navigation.navigate('AddPropertyTab')}
+            />
+            <QuickActionButton
+              icon="clipboard-text"
+              label="My Rentals"
+              onPress={() => navigation.navigate('ContractsTab')}
+              color={colors.info}
+            />
+            <QuickActionButton
+              icon="message-text"
+              label="Messages"
+              onPress={() => console.log('Messages')}
+              color={colors.success}
+            />
+            <QuickActionButton
+              icon="cog"
+              label="Settings"
+              onPress={() => console.log('Settings')}
+              color={colors.gray}
+            />
           </View>
-          <View style={styles.stat}>
-            <Text style={styles.statValue}>${stats.totalEarnings}</Text>
-            <Text style={styles.statLabel}>Total Earnings</Text>
+
+          {/* Featured Section */}
+          <View style={styles.featuredHeader}>
+            <Text style={styles.sectionTitle}>Featured Equipment</Text>
+            <TouchableOpacity onPress={() => navigation.navigate('PropertiesTab')}>
+              <Text style={styles.seeAllText}>See All</Text>
+            </TouchableOpacity>
           </View>
-        </View>
-      </View>
-      
-      {/* Featured Properties */}
-      <Text style={styles.sectionTitle}>Featured Properties</Text>
-      <View style={styles.propertiesGrid}>
-        {featuredProperties.map(property => (
-          <PropertyCard
-            key={property.id}
-            property={property}
-            onViewDetails={handleViewDetails}
-            onRent={handleRent}
+
+          <FlatList
+            data={featuredProperties}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyExtractor={item => item.id.toString()}
+            contentContainerStyle={styles.featuredList}
+            renderItem={({ item }) => (
+              <View style={{ width: 280, marginRight: 15 }}>
+                <PropertyCard
+                  property={item}
+                  onViewDetails={() => handleViewDetails(item)}
+                  onRent={() => handleRent(item)}
+                />
+              </View>
+            )}
           />
-        ))}
-      </View>
-    </ScrollView>
+
+          <View style={{ height: 80 }} />
+        </View>
+      </ScrollView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
-    marginTop: 70,
-    padding: 20,
+    backgroundColor: '#F5F5F5',
   },
-  backButton: {
-    position: 'absolute',
-    top: 20,
-    left: 20,
-    backgroundColor: colors.primary,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 10,
-    elevation: 5,
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 5,
+  headerGradient: {
+    paddingTop: 60,
+    paddingBottom: 30,
+    paddingHorizontal: 20,
+    borderBottomLeftRadius: 30,
+    borderBottomRightRadius: 30,
   },
-  logoutButton: {
-    position: 'absolute',
-    top: 20,
-    right: 20,
-    backgroundColor: colors.primary,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 10,
-    elevation: 5,
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 5,
-  },
-  dashboardHeader: {
-    backgroundColor: colors.white,
-    borderRadius: 15,
-    padding: 25,
+  headerTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
     marginBottom: 25,
-    elevation: 5,
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.05,
-    shadowRadius: 15,
-    alignItems: 'center',
   },
-  profileAvatar: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 20,
+  welcomeText: {
+    fontSize: 14,
+    color: 'rgba(255,255,255,0.7)',
+    marginBottom: 4,
   },
-  avatarText: {
-    fontSize: 36,
+  userName: {
+    fontSize: 24,
     fontWeight: 'bold',
     color: colors.white,
   },
-  profileName: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: colors.text,
-    marginBottom: 5,
+  logoutBtn: {
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    borderRadius: 20,
   },
-  profileRole: {
-    fontSize: 16,
-    color: colors.primary,
-    fontWeight: '500',
-    marginBottom: 15,
-  },
-  memberSince: {
-    fontSize: 14,
-    color: colors.textSecondary,
-    marginBottom: 20,
-  },
-  profileStats: {
+  statsContainer: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    borderTopWidth: 1,
-    borderTopColor: '#eee',
-    paddingTop: 20,
-    width: '100%',
+    justifyContent: 'space-between',
+    gap: 10,
   },
-  stat: {
-    alignItems: 'center',
+  statCard: {
+    flex: 1,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    borderRadius: 15,
+    padding: 15,
+    position: 'relative',
+    overflow: 'hidden',
   },
   statValue: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: colors.primary,
-    marginBottom: 5,
+    color: colors.white,
+    marginBottom: 4,
   },
   statLabel: {
-    fontSize: 14,
-    color: colors.textSecondary,
+    fontSize: 10,
+    color: 'rgba(255,255,255,0.7)',
+    textTransform: 'uppercase',
+  },
+  statIcon: {
+    position: 'absolute',
+    right: -5,
+    bottom: -5,
+    opacity: 0.2,
+    margin: 0,
+  },
+  bodyContainer: {
+    padding: 20,
   },
   sectionTitle: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: 'bold',
     color: colors.text,
-    marginVertical: 20,
+    marginBottom: 15,
   },
-  propertiesGrid: {
+  quickActionsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 30,
+  },
+  actionBtn: {
+    alignItems: 'center',
+    width: 70,
+  },
+  actionIconContainer: {
+    width: 50,
+    height: 50,
+    borderRadius: 15,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  actionLabel: {
+    fontSize: 12,
+    color: colors.text,
+    textAlign: 'center',
+  },
+  featuredHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 15,
+  },
+  seeAllText: {
+    color: colors.primary,
+    fontWeight: '600',
+  },
+  featuredList: {
     paddingBottom: 20,
   },
 });

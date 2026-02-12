@@ -5,26 +5,31 @@ import {
   StyleSheet,
   TouchableOpacity,
   StatusBar,
-  Platform,
   Animated,
   ImageBackground,
+  SafeAreaView,
+  Platform,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
+import colors from '../themes/colors';
 
-const HeroScreen = ({ navigation }) => {
+const HeroScreen = () => {
+  const navigation = useNavigation();
   const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(30)).current;
+  const slideAnim = useRef(new Animated.Value(50)).current;
 
   useEffect(() => {
     Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 1,
-        duration: 800,
+        duration: 1000,
         useNativeDriver: true,
       }),
       Animated.timing(slideAnim, {
         toValue: 0,
-        duration: 600,
+        duration: 800,
         useNativeDriver: true,
       }),
     ]).start();
@@ -32,70 +37,73 @@ const HeroScreen = ({ navigation }) => {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#0A0A0A" translucent={false} />
-      
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+
       <ImageBackground
-        source={{ uri: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=800&q=80' }}
+        source={require('../assets/bull.jpg')}
         style={styles.backgroundImage}
         resizeMode="cover"
       >
         <LinearGradient
-          colors={['rgba(10, 10, 10, 0.85)', 'rgba(26, 26, 26, 0.75)', 'rgba(15, 15, 15, 0.9)']}
+          colors={['rgba(0,0,0,0.3)', 'rgba(0,0,0,0.7)', '#000000']}
+          locations={[0, 0.5, 1]}
           style={styles.gradient}
         >
-        {/* Top Section - Logo */}
-        <View style={styles.topSection}>
-          <View style={styles.logoMark}>
-            <Text style={styles.logoIcon}>🚜</Text>
-          </View>
-        </View>
+          <SafeAreaView style={styles.safeArea}>
+            <View style={styles.contentContainer}>
 
-        {/* Middle Section - Headline */}
-        <Animated.View 
-          style={[
-            styles.middleSection,
-            {
-              opacity: fadeAnim,
-              transform: [{ translateY: slideAnim }],
-            },
-          ]}
-        >
-          <Text style={styles.headline}>
-            Build{'\n'}
-            <Text style={styles.headlineAccent}>Bigger</Text>
-            {'\n'}Projects
-          </Text>
-          <Text style={styles.subtext}>
-            Heavy machinery rental at your fingertips
-          </Text>
-        </Animated.View>
+              {/* Logo / Brand */}
+              <View style={styles.header}>
+                <View style={styles.logoCircle}>
+                  <MaterialCommunityIcons name="excavator" size={24} color={colors.primary} />
+                </View>
+                <Text style={styles.brandName}>Ethioz Rent</Text>
+              </View>
 
-        {/* Bottom Section - CTA */}
-        <View style={styles.bottomSection}>
-          <TouchableOpacity
-            style={styles.primaryButton}
-            onPress={() => navigation.navigate('Login')}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.primaryButtonText}>Get Started</Text>
-          </TouchableOpacity>
+              {/* Middle Spacer */}
+              <View style={{ flex: 1 }} />
 
-          <View style={styles.secondaryActions}>
-            <TouchableOpacity
-              onPress={() => navigation.navigate('Login')}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.secondaryLink}>Sign In</Text>
-            </TouchableOpacity>
-            <Text style={styles.divider}>•</Text>
-            <TouchableOpacity
-              onPress={() => navigation.navigate('MainApp')}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.secondaryLink}>Browse</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
+              {/* Main Content Area */}
+              <Animated.View
+                style={[
+                  styles.mainContent,
+                  {
+                    opacity: fadeAnim,
+                    transform: [{ translateY: slideAnim }]
+                  }
+                ]}
+              >
+                <Text style={styles.headline}>
+                  Build{'\n'}
+                  <Text style={styles.highlight}>Bigger.</Text>
+                </Text>
+                <Text style={styles.subtext}>
+                  Rent top-tier machinery for your projects. Reliable, fast, and secure.
+                </Text>
+
+                <View style={styles.buttonsExample}>
+                  <TouchableOpacity
+                    style={styles.primaryButton}
+                    activeOpacity={0.8}
+                    onPress={() => navigation.navigate('MainApp')}
+                  >
+                    <Text style={styles.primaryButtonText}>Explore Machinery</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={styles.secondaryButton}
+                    activeOpacity={0.8}
+                    onPress={() => navigation.navigate('Login')}
+                  >
+                    <Text style={styles.secondaryButtonText}>Log In / Sign Up</Text>
+                  </TouchableOpacity>
+                </View>
+
+                {/* Footer removed to avoid redundancy */}
+
+              </Animated.View>
+            </View>
+          </SafeAreaView>
         </LinearGradient>
       </ImageBackground>
     </View>
@@ -105,101 +113,123 @@ const HeroScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0A0A0A',
+    backgroundColor: '#000',
   },
   backgroundImage: {
     flex: 1,
+    width: '100%',
+    height: '100%',
   },
   gradient: {
     flex: 1,
   },
-
-  // Top Section (20%)
-  topSection: {
-    flex: 0.2,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingTop: Platform.OS === 'android' ? 20 : 40,
+  safeArea: {
+    flex: 1,
+    width: '100%',
   },
-  logoMark: {
-    width: 56,
-    height: 56,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255, 152, 0, 0.12)',
+  contentContainer: {
+    flex: 1,
+    paddingHorizontal: 24,
+    paddingBottom: Platform.OS === 'ios' ? 20 : 30,
+    width: '100%',
+  },
+  header: {
+    marginTop: Platform.OS === 'ios' ? 10 : 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: '100%',
+  },
+  logoCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.2)',
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 152, 0, 0.2)',
+    marginRight: 10,
   },
   logoIcon: {
-    fontSize: 32,
+    fontSize: 20,
   },
-
-  // Middle Section (50%)
-  middleSection: {
-    flex: 0.5,
-    justifyContent: 'center',
-    paddingHorizontal: 32,
+  brandName: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: '#fff',
+    letterSpacing: 1,
+  },
+  mainContent: {
+    width: '100%',
+    paddingBottom: 20,
   },
   headline: {
-    fontSize: 56,
+    fontSize: 48,
     fontWeight: '800',
-    color: '#FFFFFF',
-    lineHeight: 64,
-    letterSpacing: -1,
+    color: '#fff',
+    lineHeight: 52,
     marginBottom: 16,
+    width: '100%',
   },
-  headlineAccent: {
-    color: '#FF9800',
+  highlight: {
+    color: colors.primary,
   },
   subtext: {
-    fontSize: 17,
-    fontWeight: '400',
-    color: 'rgba(255, 255, 255, 0.6)',
+    fontSize: 16,
+    color: 'rgba(255,255,255,0.8)',
     lineHeight: 24,
-    letterSpacing: 0.2,
+    marginBottom: 32,
+    maxWidth: '90%',
   },
-
-  // Bottom Section (30%)
-  bottomSection: {
-    flex: 0.3,
-    justifyContent: 'flex-end',
-    paddingHorizontal: 24,
-    paddingBottom: Platform.OS === 'android' ? 32 : 48,
+  buttonsExample: {
+    gap: 16,
+    width: '100%',
+    marginBottom: 20,
   },
   primaryButton: {
-    backgroundColor: '#FF9800',
+    backgroundColor: colors.primary,
     height: 56,
-    borderRadius: 28,
+    borderRadius: 16,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 20,
-    shadowColor: '#FF9800',
+    width: '100%',
+    shadowColor: colors.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
-    shadowRadius: 12,
-    elevation: 8,
+    shadowRadius: 10,
+    elevation: 5,
   },
   primaryButtonText: {
-    color: '#0A0A0A',
-    fontSize: 17,
-    fontWeight: '700',
-    letterSpacing: 0.5,
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#1a1a1a',
   },
-  secondaryActions: {
-    flexDirection: 'row',
+  secondaryButton: {
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    height: 56,
+    borderRadius: 16,
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 12,
+    width: '100%',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.3)',
   },
-  secondaryLink: {
-    color: 'rgba(255, 255, 255, 0.5)',
-    fontSize: 15,
-    fontWeight: '500',
+  secondaryButtonText: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#fff',
   },
-  divider: {
-    color: 'rgba(255, 255, 255, 0.3)',
-    fontSize: 15,
+  footerLinks: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    width: '100%',
+  },
+  footerText: {
+    color: 'rgba(255,255,255,0.6)',
+    fontSize: 14,
+  },
+  signInLink: {
+    color: colors.primary,
+    fontSize: 14,
+    fontWeight: 'bold',
   },
 });
 

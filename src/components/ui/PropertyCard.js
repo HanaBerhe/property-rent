@@ -1,126 +1,251 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
-import { IconButton } from 'react-native-paper';
+import { View, Text, StyleSheet, TouchableOpacity, Image, Platform } from 'react-native';
+import { IconButton, Surface } from 'react-native-paper';
 import colors from '../../themes/colors';
 import CustomButton from './CustomButton';
 
 const PropertyCard = ({ property, onRent, onViewDetails }) => {
-  const isUrl = property.image?.startsWith('file') || property.image?.startsWith('http');
+  // Enhanced image handling
+  const getImageSource = () => {
+    if (property.image && (property.image.startsWith('http') || property.image.startsWith('file'))) {
+      return { uri: property.image };
+    }
+    // Fallback for when image is a string name (like 'tools') or missing
+    return null;
+  };
+
+  const imageSource = getImageSource();
 
   return (
-    <View style={styles.card}>
-      <View style={[styles.image, { backgroundColor: isUrl ? '#f0f0f0' : colors.primary }]}>
-        {isUrl ? (
-          <Image source={{ uri: property.image }} style={styles.realImage} resizeMode="cover" />
-        ) : (
-          <IconButton 
-            icon={property.image || 'home'} 
-            size={40} 
-            iconColor={colors.white} 
-          />
-        )}
-      </View>
-      
-      <View style={styles.details}>
-        <Text style={styles.title}>{property.name}</Text>
-        
-        <View style={styles.meta}>
-          <View style={styles.metaItem}>
-            <IconButton 
-              icon="account" 
-              size={16} 
-              iconColor={colors.textSecondary} 
+    <Surface style={styles.card} elevation={2}>
+      <TouchableOpacity
+        style={styles.cardContent}
+        onPress={() => onViewDetails(property)}
+        activeOpacity={0.9}
+      >
+        <View style={styles.imageContainer}>
+          {imageSource ? (
+            <Image
+              source={imageSource}
+              style={styles.image}
+              resizeMode="cover"
             />
-            <Text style={styles.metaText}>{property.owner}</Text>
+          ) : (
+            <View style={[styles.placeholderImage, { backgroundColor: colors.primaryLight }]}>
+              <IconButton
+                icon={property.image || 'excavator'}
+                size={40}
+                iconColor={colors.primary}
+              />
+            </View>
+          )}
+
+          <View style={styles.priceBadge}>
+            <Text style={styles.priceText}>ETB {property.price_per_day || property.price}</Text>
+            <Text style={styles.perDay}>/day</Text>
           </View>
-          
-          <View style={styles.metaItem}>
-            <IconButton 
-              icon="map-marker" 
-              size={16} 
-              iconColor={colors.textSecondary} 
-            />
-            <Text style={styles.metaText}>{property.location}</Text>
+
+          {property.featured && (
+            <View style={styles.featuredBadge}>
+              <Text style={styles.featuredText}>FEATURED</Text>
+            </View>
+          )}
+        </View>
+
+        <View style={styles.detailsContainer}>
+          <View style={styles.headerRow}>
+            <Text style={styles.title} numberOfLines={1}>{property.title || property.name}</Text>
+            <View style={styles.ratingContainer}>
+              <IconButton icon="star" size={14} iconColor="#FFC107" style={{ margin: 0, height: 14, width: 14 }} />
+              <Text style={styles.ratingText}>{property.rating || 'New'}</Text>
+            </View>
+          </View>
+
+          <View style={styles.locationRow}>
+            <IconButton icon="map-marker" size={16} iconColor={colors.gray} style={styles.icon} />
+            <Text style={styles.locationText} numberOfLines={1}>
+              {property.city || property.location?.split(',')[0]}, {property.region || property.location?.split(',')[1]}
+            </Text>
+          </View>
+
+          <View style={styles.specsRow}>
+            {/* Show key specs if available */}
+            {property.type && (
+              <View style={styles.specItem}>
+                <Text style={styles.specLabel}>{property.type.toUpperCase()}</Text>
+              </View>
+            )}
+            {property.with_driver && (
+              <View style={[styles.specItem, { backgroundColor: '#E8F5E9' }]}>
+                <Text style={[styles.specLabel, { color: colors.success }]}>WITH DRIVER</Text>
+              </View>
+            )}
+          </View>
+
+          <View style={styles.footer}>
+            <Text style={styles.vendorText}>
+              By {property.vendor?.business_name || property.vendor?.full_name || property.owner || 'Vendor'}
+            </Text>
+            <TouchableOpacity
+              style={styles.rentButton}
+              onPress={() => onRent(property)}
+            >
+              <Text style={styles.rentButtonText}>Rent Now</Text>
+            </TouchableOpacity>
           </View>
         </View>
-        
-        <Text style={styles.price}>${property.price}/day</Text>
-        
-        <View style={styles.actions}>
-          <CustomButton 
-            title="View Details" 
-            onPress={() => onViewDetails(property)} 
-            variant="secondary"
-            style={styles.actionButton}
-          />
-          <CustomButton 
-            title="Rent Now" 
-            onPress={() => onRent(property)} 
-            style={styles.actionButton}
-          />
-        </View>
-      </View>
-    </View>
+      </TouchableOpacity>
+    </Surface>
   );
 };
 
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.white,
-    borderRadius: 15,
-    overflow: 'hidden',
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.05,
-    shadowRadius: 15,
-    elevation: 5,
+    borderRadius: 16,
     marginBottom: 20,
+    overflow: 'hidden',
+    marginHorizontal: 4, // small margin for shadow visibility
+  },
+  cardContent: {
+    flex: 1,
+  },
+  imageContainer: {
+    height: 180,
+    backgroundColor: colors.lightGray,
+    position: 'relative',
   },
   image: {
-    height: 180,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  realImage: {
     width: '100%',
     height: '100%',
   },
-  details: {
-    padding: 20,
+  placeholderImage: {
+    width: '100%',
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  priceBadge: {
+    position: 'absolute',
+    bottom: 10,
+    left: 10,
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    flexDirection: 'row',
+    alignItems: 'baseline',
+  },
+  priceText: {
+    color: 'white',
+    fontWeight: 'bold',
+    fontSize: 16,
+  },
+  perDay: {
+    color: '#DDD',
+    fontSize: 12,
+    marginLeft: 2,
+  },
+  featuredBadge: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    backgroundColor: colors.primary,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 4,
+  },
+  featuredText: {
+    color: colors.black,
+    fontSize: 10,
+    fontWeight: 'bold',
+    letterSpacing: 0.5,
+  },
+  detailsContainer: {
+    padding: 16,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
   },
   title: {
     fontSize: 18,
     fontWeight: 'bold',
     color: colors.text,
-    marginBottom: 10,
+    flex: 1,
+    marginRight: 10,
   },
-  meta: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 15,
-  },
-  metaItem: {
+  ratingContainer: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: colors.lightGray,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 12,
   },
-  metaText: {
-    fontSize: 14,
-    color: colors.textSecondary,
-    marginLeft: 5,
-  },
-  price: {
-    fontSize: 20,
+  ratingText: {
+    fontSize: 12,
     fontWeight: 'bold',
-    color: colors.primary,
-    marginBottom: 15,
+    color: colors.text,
+    marginLeft: 2,
   },
-  actions: {
+  locationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+    marginLeft: -10, // Offset for icon padding
+  },
+  icon: {
+    margin: 0,
+    padding: 0,
+  },
+  locationText: {
+    fontSize: 14,
+    color: colors.gray,
+    marginLeft: 4,
+  },
+  specsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 16,
+  },
+  specItem: {
+    backgroundColor: colors.lightGray,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 4,
+  },
+  specLabel: {
+    fontSize: 10,
+    fontWeight: 'bold',
+    color: colors.gray,
+  },
+  footer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: 12,
   },
-  actionButton: {
+  vendorText: {
+    fontSize: 12,
+    color: colors.gray,
     flex: 1,
-    marginHorizontal: 5,
+  },
+  rentButton: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+  },
+  rentButtonText: {
+    color: colors.black,
+    fontWeight: '600',
+    fontSize: 14,
   },
 });
 

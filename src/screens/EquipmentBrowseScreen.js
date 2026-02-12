@@ -62,8 +62,28 @@ const EquipmentBrowseScreen = ({ navigation }) => {
 
   const handleRefresh = async () => {
     setRefreshing(true);
-    await loadEquipment();
-    setRefreshing(false);
+    // FORCE REFRESH: Pass true as the third argument to bypass cache
+    try {
+      const result = await fetchWithCache(
+        `equipment-${selectedCategory}-${searchText}`,
+        () => searchEquipment({
+          searchText,
+          category: selectedCategory,
+          availableOnly: true,
+          sortBy: 'created_at',
+          sortOrder: 'desc',
+        }),
+        true // FORCE REFRESH
+      );
+
+      if (result.success) {
+        setEquipment(result.data || []);
+      }
+    } catch (error) {
+      handleError(error, 'Failed to refresh');
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   const handleSearch = (text) => {
@@ -87,12 +107,12 @@ const EquipmentBrowseScreen = ({ navigation }) => {
       />
       <View style={styles.cardContent}>
         <Text style={styles.cardTitle} numberOfLines={2}>
-          {item.name}
+          {item.title || item.name}
         </Text>
         <Text style={styles.cardCategory}>{item.category?.replace('_', ' ')}</Text>
         <View style={styles.cardFooter}>
           <View>
-            <Text style={styles.cardPrice}>ETB {item.daily_rate}</Text>
+            <Text style={styles.cardPrice}>ETB {item.price_per_day || item.daily_rate}</Text>
             <Text style={styles.cardPriceLabel}>per day</Text>
           </View>
           <View style={styles.ratingContainer}>

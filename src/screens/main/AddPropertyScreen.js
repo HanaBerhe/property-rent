@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
-import { IconButton, Chip } from 'react-native-paper';
+import { IconButton, Chip, Menu, Divider } from 'react-native-paper';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -37,10 +37,16 @@ const PROPERTY_TYPES = [
 const AddPropertyScreen = () => {
   const navigation = useNavigation();
   const dispatch = useDispatch();
-  const currentUser = useSelector((state) => state.user.data);
+  const currentUser = useSelector((state) => state.user.userInfo);
 
   const [loading, setLoading] = useState(false);
   const [locationLoading, setLocationLoading] = useState(false);
+
+  // State for Dropdowns and Custom Inputs
+  const [showCategoryMenu, setShowCategoryMenu] = useState(false);
+  const [customCategory, setCustomCategory] = useState('');
+  const [showCustomCategoryInput, setShowCustomCategoryInput] = useState(false);
+  const [newAmenity, setNewAmenity] = useState('');
   
   const [propertyData, setPropertyData] = useState({
     name: '',
@@ -77,7 +83,24 @@ const AddPropertyScreen = () => {
   };
 
   const selectType = (type) => {
-    setPropertyData({ ...propertyData, type });
+    if (type === 'other') {
+        setShowCustomCategoryInput(true);
+        setPropertyData({ ...propertyData, type: '' });
+    } else {
+        setShowCustomCategoryInput(false);
+        setPropertyData({ ...propertyData, type });
+    }
+    setShowCategoryMenu(false);
+  };
+  
+  const addCustomAmenity = () => {
+    if (newAmenity.trim() && !propertyData.amenities.includes(newAmenity.trim())) {
+        setPropertyData({
+            ...propertyData,
+            amenities: [...propertyData.amenities, newAmenity.trim()]
+        });
+        setNewAmenity('');
+    }
   };
 
   const pickImage = async () => {
@@ -152,13 +175,21 @@ const AddPropertyScreen = () => {
   };
 
   const handleSubmit = async () => {
-    if (!propertyData.name || !propertyData.type || !propertyData.price || !propertyData.location) {
-      Alert.alert('Missing Fields', 'Please fill in all required fields (Name, Type, Price, Location)');
+    // Basic validation
+    if (!propertyData.name || (!propertyData.type && !customCategory) || !propertyData.price || !propertyData.location) {
+      Alert.alert('Missing Fields', 'Please fill in all required fields (Name, Category, Price, Location)');
       return;
     }
 
     if (!currentUser?.id) {
-        Alert.alert('Authentication Error', 'You must be logged in to post a property.');
+        Alert.alert(
+            'Authentication Error', 
+            'You must be logged in to post a property.',
+            [
+                { text: 'Login', onPress: () => navigation.navigate('Login') },
+                { text: 'Cancel', style: 'cancel' }
+            ]
+        );
         return;
     }
 
@@ -177,23 +208,25 @@ const AddPropertyScreen = () => {
             }
         }
 
-        // 2. Prepare DataPayload for Supabase
+        // 2. Prepare Payload
+        const finalCategory = showCustomCategoryInput && customCategory ? customCategory : propertyData.type;
+        
         const payload = {
             title: propertyData.name,
-            category: propertyData.type,
+            category: finalCategory,
             description: propertyData.description,
             price_per_day: parseFloat(propertyData.price),
-            city: propertyData.location.split(',')[0], // Simple extraction
+            city: propertyData.location.split(',')[0] || 'Unknown City', 
             region: propertyData.location.split(',')[1] || '',
             address: propertyData.location,
-            location_lat: propertyData.coordinates?.latitude || null,
-            location_lng: propertyData.coordinates?.longitude || null,
+            latitude: propertyData.coordinates?.latitude || null,
+            longitude: propertyData.coordinates?.longitude || null,
             images: uploadedImageUrls,
-            features: propertyData.amenities, // Assuming 'features' column accepts array/jsonb
+            features: propertyData.amenities, 
             vendor_id: currentUser.id,
             is_active: true,
             is_available: true,
-            verification_status: 'pending', // Default to pending
+            verification_status: 'pending', 
         };
 
         // 3. Insert into Database
@@ -205,7 +238,7 @@ const AddPropertyScreen = () => {
                 'Property listed successfully! It is pending approval.',
                 [{ text: 'OK', onPress: () => navigation.goBack() }]
             );
-            // Update local Redux state for better UX
+            // Update local Redux state
             dispatch(addProperty({
                 id: result.equipment.id,
                 ...payload,
@@ -291,23 +324,41 @@ const AddPropertyScreen = () => {
             
             <View style={styles.inputContainer}>
                 <Text style={styles.label}>Category *</Text>
-                <View style={styles.typeContainer}>
+                
+                <Menu
+                    visible={showCategoryMenu}
+                    onDismiss={() => setShowCategoryMenu(false)}
+                    anchor={
+                        <TouchableOpacity 
+                            onPress={() => setShowCategoryMenu(true)} 
+                            style={[styles.input, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}
+                        >
+                            <Text style={{ color: propertyData.type || customCategory ? '#333' : '#AAA' }}>
+                                {propertyData.type ? propertyData.type.replace('_', ' ').toUpperCase() : (showCustomCategoryInput ? "Other / Custom" : "Select Category")}
+                            </Text>
+                            <IconButton icon="chevron-down" size={20} />
+                        </TouchableOpacity>
+                    }
+                    style={{ width: '80%', marginTop: 5 }} 
+                    contentStyle={{ backgroundColor: 'white' }}
+                >
                     {PROPERTY_TYPES.map((type) => (
-                    <TouchableOpacity
-                        key={type}
-                        style={[
-                        styles.typeChip,
-                        propertyData.type === type && styles.activeTypeChip
-                        ]}
-                        onPress={() => selectType(type)}
-                    >
-                        <Text style={[
-                        styles.typeText,
-                        propertyData.type === type && styles.activeTypeText
-                        ]}>{type.replace('_', ' ').toUpperCase()}</Text>
-                    </TouchableOpacity>
+                        <Menu.Item 
+                            key={type} 
+                            onPress={() => selectType(type)} 
+                            title={type.replace('_', ' ').toUpperCase()} 
+                        />
                     ))}
-                </View>
+                </Menu>
+
+                {showCustomCategoryInput && (
+                    <TextInput
+                        style={[styles.input, { marginTop: 10, borderColor: colors.primary }]}
+                        placeholder="Enter custom category..."
+                        value={customCategory}
+                        onChangeText={setCustomCategory}
+                    />
+                )}
             </View>
             
             <View style={styles.inputContainer}>
@@ -376,7 +427,37 @@ const AddPropertyScreen = () => {
                         {amenity}
                     </Chip>
                     ))}
+                    {/* Display Custom Amenities */}
+                    {propertyData.amenities.filter(a => !AMENITIES_LIST.includes(a)).map((amenity) => (
+                         <Chip
+                            key={amenity}
+                            selected={true}
+                            onPress={() => toggleAmenity(amenity)}
+                            style={{ backgroundColor: '#E3F2FD', marginBottom: 6 }}
+                            selectedColor={colors.primary}
+                            onClose={() => toggleAmenity(amenity)}
+                        >
+                            {amenity}
+                        </Chip>
+                    ))}
                 </View>
+                
+                {/* Add Custom Amenity Input */}
+                 <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10 }}>
+                    <TextInput
+                        style={[styles.input, { flex: 1, paddingVertical: 8, height: 40 }]}
+                        placeholder="Add other feature..."
+                        value={newAmenity}
+                        onChangeText={setNewAmenity}
+                    />
+                    <TouchableOpacity 
+                        onPress={addCustomAmenity}
+                        style={{ marginLeft: 10, backgroundColor: colors.primary, borderRadius: 20, padding: 5 }}
+                    >
+                         <IconButton icon="plus" size={20} iconColor="white" style={{ margin: 0 }} />
+                    </TouchableOpacity>
+                </View>
+
             </View>
 
             <View style={styles.inputContainer}>

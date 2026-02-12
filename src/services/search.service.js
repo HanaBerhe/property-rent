@@ -15,13 +15,13 @@ export const searchEquipment = async (filters = {}) => {
       .from('equipment')
       .select(`
         *,
-        owner:users!equipment_owner_id_fkey(id, full_name, email, phone),
+        vendor:profiles!equipment_vendor_id_fkey(id, full_name, business_name, phone, avatar_url),
         reviews:reviews(rating)
       `);
 
     // Text search
     if (filters.searchText) {
-      query = query.or(`name.ilike.%${filters.searchText}%,description.ilike.%${filters.searchText}%`);
+      query = query.or(`title.ilike.%${filters.searchText}%,description.ilike.%${filters.searchText}%`);
     }
 
     // Category filter
@@ -31,10 +31,10 @@ export const searchEquipment = async (filters = {}) => {
 
     // Price range
     if (filters.minPrice) {
-      query = query.gte('daily_rate', filters.minPrice);
+      query = query.gte('price_per_day', filters.minPrice);
     }
     if (filters.maxPrice) {
-      query = query.lte('daily_rate', filters.maxPrice);
+      query = query.lte('price_per_day', filters.maxPrice);
     }
 
     // Location filter (if using PostGIS)
@@ -49,7 +49,7 @@ export const searchEquipment = async (filters = {}) => {
 
     // Availability filter
     if (filters.availableOnly) {
-      query = query.eq('status', 'available');
+      query = query.eq('is_available', true);
     }
 
     // Rating filter
