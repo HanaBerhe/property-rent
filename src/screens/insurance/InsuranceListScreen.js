@@ -14,7 +14,7 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors } from '../../themes';
-import { supabase } from '../../api/supabase/client';
+import { getInsurancePolicies } from '../../api/supabase/insurance.service';
 
 const InsuranceListScreen = () => {
   const navigation = useNavigation();
@@ -28,21 +28,18 @@ const InsuranceListScreen = () => {
     try {
       setLoading(true);
 
-      let query = supabase
-        .from('insurance_policies')
-        .select(`
-          *,
-          equipment:equipment_id (title, category, plate_number)
-        `)
-        .order('created_at', { ascending: false });
-
+      const filters = {};
       if (userInfo?.role !== 'admin') {
-        query = query.eq('vendor_id', userInfo.id);
+        filters.vendorId = userInfo.id;
       }
 
-      const { data, error } = await query;
-      if (error) throw error;
-      setPolicies(data || []);
+      const result = await getInsurancePolicies(filters);
+      
+      if (result.success) {
+        setPolicies(result.policies);
+      } else {
+        console.error('Load policies error:', result.error);
+      }
     } catch (error) {
       console.error('Load policies error:', error);
     } finally {

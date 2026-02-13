@@ -14,7 +14,7 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors } from '../../themes';
-import { supabase } from '../../api/supabase/client';
+import { getContracts } from '../../api/supabase/contract.service';
 
 const ContractListScreen = () => {
   const navigation = useNavigation();
@@ -28,24 +28,18 @@ const ContractListScreen = () => {
     try {
       setLoading(true);
 
-      let query = supabase
-        .from('contracts')
-        .select(`
-          *,
-          equipment:equipment_id (title, category),
-          lessee:lessee_id (full_name, email),
-          lessor:lessor_id (full_name, email, business_name)
-        `)
-        .order('created_at', { ascending: false });
-
-      // Filter by user role
+      const filters = {};
       if (userInfo?.role !== 'admin') {
-        query = query.or(`lessee_id.eq.${userInfo.id},lessor_id.eq.${userInfo.id}`);
+        filters.userId = userInfo.id;
       }
 
-      const { data, error } = await query;
-      if (error) throw error;
-      setContracts(data || []);
+      const result = await getContracts(filters);
+      
+      if (result.success) {
+        setContracts(result.contracts);
+      } else {
+        console.error('Load contracts error:', result.error);
+      }
     } catch (error) {
       console.error('Load contracts error:', error);
     } finally {

@@ -550,8 +550,6 @@ function AdminTabNavigator() {
             iconName = 'bell';
           } else if (route.name === 'ReportsTab') {
             iconName = 'chart-bar';
-          } else if (route.name === 'UserManagementTab') {
-            iconName = 'account-multiple';
           }
           
           return (
@@ -639,14 +637,6 @@ function AdminTabNavigator() {
         options={{ 
           title: 'Reports',
           tabBarTestID: 'reports-tab'
-        }} 
-      />
-      <Tab.Screen 
-        name="UserManagementTab" 
-        component={UserManagementStack} 
-        options={{ 
-          title: 'Users',
-          tabBarTestID: 'users-tab'
         }} 
       />
     </Tab.Navigator>

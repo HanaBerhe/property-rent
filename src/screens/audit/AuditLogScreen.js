@@ -14,7 +14,7 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, typography, spacing } from '../../themes';
-import { supabase } from '../../api/supabase/client';
+import { getAuditLogs } from '../../api/supabase/admin.service';
 
 const AuditLogScreen = () => {
   const navigation = useNavigation();
@@ -25,42 +25,35 @@ const AuditLogScreen = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState('all'); // all, today, week
 
-  // Fetch audit logs from database
+  // Fetch audit logs using admin service
   const loadAuditLogs = useCallback(async () => {
     try {
       setLoading(true);
 
-      let query = supabase
-        .from('audit_logs')
-        .select(`
-          *,
-          profiles:user_id (
-            full_name,
-            email,
-            role
-          )
-        `)
-        .order('created_at', { ascending: false })
-        .limit(100);
+      const filters = { limit: 100 };
 
       // Apply date filter
       if (filter === 'today') {
         const today = new Date();
         today.setHours(0, 0, 0, 0);
-        query = query.gte('created_at', today.toISOString());
+        filters.startDate = today.toISOString();
       } else if (filter === 'week') {
         const weekAgo = new Date();
         weekAgo.setDate(weekAgo.getDate() - 7);
-        query = query.gte('created_at', weekAgo.toISOString());
+        filters.startDate = weekAgo.toISOString();
       }
 
-      const { data, error } = await query;
+      const result = await getAuditLogs(filters);
 
-      if (error) throw error;
-
-      setAuditLogs(data || []);
+      if (result.success) {
+        setAuditLogs(result.logs || []);
+      } else {
+        console.error('Failed to load audit logs:', result.error);
+        setAuditLogs([]);
+      }
     } catch (error) {
       console.error('Load audit logs error:', error);
+      setAuditLogs([]);
     } finally {
       setLoading(false);
     }

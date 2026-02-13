@@ -14,7 +14,7 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, typography, spacing } from '../../themes';
-import { supabase } from '../../api/supabase/client';
+import { getDashboardStatistics } from '../../api/supabase/admin.service';
 
 const AdminDashboardScreen = () => {
   const navigation = useNavigation();
@@ -30,47 +30,25 @@ const AdminDashboardScreen = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Fetch admin statistics from database
+  // Fetch admin statistics using admin service
   const fetchStats = useCallback(async () => {
     try {
       setLoading(true);
 
-      // Fetch equipment stats
-      const { count: totalEquipment } = await supabase
-        .from('equipment')
-        .select('*', { count: 'exact', head: true });
+      const result = await getDashboardStatistics();
 
-      const { count: pendingVerification } = await supabase
-        .from('equipment')
-        .select('*', { count: 'exact', head: true })
-        .eq('verification_status', 'pending');
-
-      // Fetch booking stats
-      const { count: activeBookings } = await supabase
-        .from('bookings')
-        .select('*', { count: 'exact', head: true })
-        .in('status', ['approved', 'active']);
-
-      // Fetch user stats
-      const { count: totalUsers } = await supabase
-        .from('profiles')
-        .select('*', { count: 'exact', head: true });
-
-      // Fetch revenue stats
-      const { data: payments } = await supabase
-        .from('payments')
-        .select('amount')
-        .eq('status', 'completed');
-
-      const totalRevenue = payments?.reduce((sum, p) => sum + parseFloat(p.amount || 0), 0) || 0;
-
-      setStats({
-        totalEquipment: totalEquipment || 0,
-        pendingVerification: pendingVerification || 0,
-        activeBookings: activeBookings || 0,
-        totalUsers: totalUsers || 0,
-        totalRevenue: totalRevenue.toFixed(2),
-      });
+      if (result.success) {
+        const { statistics } = result;
+        setStats({
+          totalEquipment: statistics.equipment?.total || 0,
+          pendingVerification: statistics.equipment?.pending || 0,
+          activeBookings: statistics.bookings?.active || 0,
+          totalUsers: statistics.users?.total || 0,
+          totalRevenue: statistics.bookings?.totalRevenue?.toFixed(2) || '0.00',
+        });
+      } else {
+        console.error('Failed to fetch stats:', result.error);
+      }
     } catch (error) {
       console.error('Fetch stats error:', error);
     } finally {
@@ -92,36 +70,21 @@ const AdminDashboardScreen = () => {
 
   const adminActions = [
     {
-      id: 'equipment',
-      title: 'Equipment Verification',
-      description: `${stats.pendingVerification} pending approval`,
-      icon: 'clipboard-check',
-      color: '#FF9800',
-      screen: 'EquipmentVerification',
-    },
-    {
       id: 'users',
       title: 'User Management',
       description: `${stats.totalUsers} total users`,
       icon: 'account-multiple',
       color: '#2196F3',
-      screen: 'UserManagement',
+      screen: 'UserManagement', // Navigate within AdminDashboardStack
     },
     {
-      id: 'bookings',
-      title: 'Booking Management',
-      description: `${stats.activeBookings} active bookings`,
-      icon: 'calendar-check',
-      color: '#4CAF50',
-      screen: 'BookingManagement',
-    },
-    {
-      id: 'payments',
-      title: 'Payment Oversight',
-      description: 'Monitor all transactions',
-      icon: 'cash-multiple',
-      color: '#9C27B0',
-      screen: 'PaymentManagement',
+      id: 'equipment',
+      title: 'Equipment Management',
+      description: `${stats.totalEquipment} total equipment`,
+      icon: 'clipboard-check',
+      color: '#FF9800',
+      tab: 'PropertiesTab',
+      screen: 'Properties',
     },
     {
       id: 'disputes',
@@ -129,14 +92,51 @@ const AdminDashboardScreen = () => {
       description: 'Handle user disputes',
       icon: 'alert-circle',
       color: '#F44336',
-      screen: 'AdminDisputes',
+      screen: 'AdminDisputes', // This is in AdminDashboardStack
+    },
+    {
+      id: 'contracts',
+      title: 'Contract Management',
+      description: 'View and manage contracts',
+      icon: 'file-document',
+      color: '#4CAF50',
+      tab: 'ContractsTab',
+      screen: 'ContractList',
+    },
+    {
+      id: 'insurance',
+      title: 'Insurance Management',
+      description: 'Manage insurance policies',
+      icon: 'shield-check',
+      color: '#9C27B0',
+      tab: 'ContractsTab',
+      screen: 'InsuranceList',
+    },
+    {
+      id: 'machinery',
+      title: 'Machinery Tracking',
+      description: 'Monitor equipment performance',
+      icon: 'cog',
+      color: '#00BCD4',
+      tab: 'MachineryTab',
+      screen: 'MachineryList',
+    },
+    {
+      id: 'payments',
+      title: 'Payment Oversight',
+      description: `${stats.totalRevenue} ETB total revenue`,
+      icon: 'cash-multiple',
+      color: '#8BC34A',
+      tab: 'PaymentsTab',
+      screen: 'PaymentList',
     },
     {
       id: 'reports',
       title: 'System Reports',
       description: 'Analytics and insights',
       icon: 'chart-bar',
-      color: '#00BCD4',
+      color: '#FF5722',
+      tab: 'ReportsTab',
       screen: 'Reports',
     },
     {
@@ -145,9 +145,19 @@ const AdminDashboardScreen = () => {
       description: 'System activity tracking',
       icon: 'clipboard-list',
       color: '#607D8B',
-      screen: 'AuditLog',
+      screen: 'AuditLog', // This is in AdminDashboardStack
     },
   ];
+
+  const handleNavigate = (action) => {
+    if (action.tab) {
+      // Navigate to tab first, then to screen within that tab
+      navigation.navigate(action.tab, { screen: action.screen });
+    } else {
+      // Navigate within current stack
+      navigation.navigate(action.screen);
+    }
+  };
 
   if (userInfo?.role !== 'admin') {
     return (
@@ -230,7 +240,7 @@ const AdminDashboardScreen = () => {
                 <TouchableOpacity
                   key={action.id}
                   style={styles.actionCard}
-                  onPress={() => navigation.navigate(action.screen)}
+                  onPress={() => handleNavigate(action)}
                 >
                   <View style={[styles.iconContainer, { backgroundColor: action.color + '20' }]}>
                     <MaterialCommunityIcons 

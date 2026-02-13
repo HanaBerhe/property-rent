@@ -16,6 +16,9 @@ import * as NotificationService from './supabase/notification.service';
 import * as DisputeService from './supabase/dispute.service';
 import * as AdminService from './supabase/admin.service';
 import * as CorporateService from './supabase/corporate.service';
+import * as MachineryService from './supabase/machinery.service';
+import * as ContractService from './supabase/contract.service';
+import * as InsuranceService from './supabase/insurance.service';
 
 // Export services as namespaces
 export {
@@ -28,6 +31,9 @@ export {
   DisputeService,
   AdminService,
   CorporateService,
+  MachineryService,
+  ContractService,
+  InsuranceService,
 };
 
 // Default export with all services
@@ -41,4 +47,7 @@ export default {
   Dispute: DisputeService,
   Admin: AdminService,
   Corporate: CorporateService,
+  Machinery: MachineryService,
+  Contract: ContractService,
+  Insurance: InsuranceService,
 };

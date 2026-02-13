@@ -14,7 +14,7 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors } from '../../themes';
-import { supabase } from '../../api/supabase/client';
+import { getAllDisputes } from '../../api/supabase/dispute.service';
 
 const AdminDisputesScreen = () => {
   const navigation = useNavigation();
@@ -28,23 +28,17 @@ const AdminDisputesScreen = () => {
     try {
       setLoading(true);
 
-      const { data, error } = await supabase
-        .from('disputes')
-        .select(`
-          *,
-          raised_by_profile:raised_by (full_name, email, role),
-          against_user_profile:against_user (full_name, email, role),
-          booking:booking_id (
-            id,
-            equipment:equipment_id (title)
-          )
-        `)
-        .order('created_at', { ascending: false });
+      const result = await getAllDisputes();
 
-      if (error) throw error;
-      setDisputes(data || []);
+      if (result.success) {
+        setDisputes(result.disputes || []);
+      } else {
+        console.error('Failed to load disputes:', result.error);
+        setDisputes([]);
+      }
     } catch (error) {
       console.error('Load disputes error:', error);
+      setDisputes([]);
     } finally {
       setLoading(false);
     }

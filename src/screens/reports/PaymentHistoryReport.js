@@ -14,6 +14,7 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors } from '../../themes';
+import { getUserPayments } from '../../api/supabase/payment.service';
 import { supabase } from '../../api/supabase/client';
 
 const PaymentHistoryReport = () => {
@@ -29,32 +30,37 @@ const PaymentHistoryReport = () => {
     try {
       setLoading(true);
 
-      let query = supabase
-        .from('payments')
-        .select(`
-          *,
-          booking:booking_id (
-            equipment:equipment_id (title)
-          ),
-          payer:payer_id (full_name),
-          receiver:receiver_id (full_name)
-        `)
-        .order('created_at', { ascending: false });
+      // For admin, fetch all payments; for others, fetch user-specific payments
+      let result;
+      if (userInfo?.role === 'admin') {
+        // Admin: fetch all payments directly
+        const { data, error } = await supabase
+          .from('payments')
+          .select(`
+            *,
+            booking:bookings(equipment:equipment(title)),
+            payer:profiles!payments_payer_id_fkey(full_name),
+            receiver:profiles!payments_receiver_id_fkey(full_name)
+          `)
+          .order('created_at', { ascending: false });
 
-      if (userInfo?.role !== 'admin') {
-        query = query.or(`payer_id.eq.${userInfo.id},receiver_id.eq.${userInfo.id}`);
+        if (error) throw error;
+        result = { success: true, payments: data };
+      } else {
+        // Regular user: use payment service
+        result = await getUserPayments(userInfo.id, 'all');
       }
 
-      const { data, error } = await query;
-      if (error) throw error;
+      if (!result.success) throw new Error(result.error);
 
-      setPayments(data || []);
+      const data = result.payments || [];
+      setPayments(data);
 
       // Calculate stats
-      const total = data?.length || 0;
-      const completed = data?.filter(p => p.status === 'completed').length || 0;
-      const pending = data?.filter(p => p.status === 'pending').length || 0;
-      const totalAmount = data?.reduce((sum, p) => sum + (p.status === 'completed' ? parseFloat(p.amount) : 0), 0) || 0;
+      const total = data.length;
+      const completed = data.filter(p => p.status === 'completed').length;
+      const pending = data.filter(p => p.status === 'pending').length;
+      const totalAmount = data.reduce((sum, p) => sum + (p.status === 'completed' ? parseFloat(p.amount) : 0), 0);
 
       setStats({ total, completed, pending, totalAmount });
     } catch (error) {

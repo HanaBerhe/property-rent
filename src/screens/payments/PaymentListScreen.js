@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -13,19 +13,20 @@ import { useSelector } from 'react-redux';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { colors, typography, spacing } from '../../themes';
-import { supabase } from '../../api/supabase/client';
+import { colors } from '../../themes';
+import { getUserPayments, getPaymentStatistics } from '../../api/supabase/payment.service';
 
 const PaymentListScreen = () => {
   const navigation = useNavigation();
   const { userInfo } = useSelector(state => state.user);
   
   const [payments, setPayments] = useState([]);
+  const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
 
-  // Fetch payments from database
+  // Fetch payments using payment service
   const fetchPayments = useCallback(async () => {
     if (!userInfo?.id) return;
 
@@ -33,33 +34,27 @@ const PaymentListScreen = () => {
       setLoading(true);
       setError(null);
 
-      // Query payments table with proper relationships
-      const { data, error: fetchError } = await supabase
-        .from('payments')
-        .select(`
-          *,
-          booking:bookings(
-            id,
-            start_date,
-            end_date,
-            equipment:equipment(title, category)
-          ),
-          payer:profiles!payments_payer_id_fkey(full_name, business_name),
-          receiver:profiles!payments_receiver_id_fkey(full_name, business_name)
-        `)
-        .or(`payer_id.eq.${userInfo.id},receiver_id.eq.${userInfo.id}`)
-        .order('created_at', { ascending: false });
+      const [paymentsResult, statsResult] = await Promise.all([
+        getUserPayments(userInfo.id, 'all'),
+        getPaymentStatistics(userInfo.id, userInfo.role)
+      ]);
 
-      if (fetchError) throw fetchError;
+      if (paymentsResult.success) {
+        setPayments(paymentsResult.payments || []);
+      } else {
+        throw new Error(paymentsResult.error);
+      }
 
-      setPayments(data || []);
+      if (statsResult.success) {
+        setStats(statsResult.statistics);
+      }
     } catch (err) {
       console.error('Fetch payments error:', err);
       setError(err.message);
     } finally {
       setLoading(false);
     }
-  }, [userInfo]);
+  }, [userInfo?.id, userInfo?.role]);
 
   useFocusEffect(
     useCallback(() => {
@@ -73,17 +68,17 @@ const PaymentListScreen = () => {
     setRefreshing(false);
   };
 
-  const formatCurrency = (amount) => {
+  const formatCurrency = useCallback((amount) => {
     return `${parseFloat(amount).toFixed(2)} ETB`;
-  };
+  }, []);
 
-  const formatDate = (dateString) => {
+  const formatDate = useCallback((dateString) => {
     if (!dateString) return '';
     const date = new Date(dateString);
     return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  };
+  }, []);
 
-  const getStatusColor = (status) => {
+  const getStatusColor = useCallback((status) => {
     const statusColors = {
       pending: '#FFA000',
       completed: '#4CAF50',
@@ -91,18 +86,19 @@ const PaymentListScreen = () => {
       refunded: '#9E9E9E',
     };
     return statusColors[status] || '#9E9E9E';
-  };
+  }, []);
 
-  const renderPaymentItem = ({ item }) => {
-    // Database fields from payments table
+  // Memoize payment item renderer
+  const renderPaymentItem = useCallback(({ item }) => {
     const isReceiver = userInfo?.id === item.receiver_id;
     const otherParty = isReceiver ? item.payer : item.receiver;
-    const equipmentTitle = item.booking?.equipment?.title || 'Unknown Equipment';
+    const equipmentTitle = item.booking?.equipment?.title || 'Payment';
 
     return (
       <TouchableOpacity 
         style={styles.paymentCard}
         onPress={() => navigation.navigate('PaymentDetails', { paymentId: item.id })}
+        activeOpacity={0.7}
       >
         <View style={styles.cardHeader}>
           <View style={styles.headerLeft}>
@@ -115,8 +111,8 @@ const PaymentListScreen = () => {
               <Text style={styles.paymentTitle} numberOfLines={1}>
                 {equipmentTitle}
               </Text>
-              <Text style={styles.paymentSubtitle}>
-                {isReceiver ? 'Received from' : 'Paid to'} {otherParty?.business_name || otherParty?.full_name || 'Unknown'}
+              <Text style={styles.paymentSubtitle} numberOfLines={1}>
+                {isReceiver ? 'From' : 'To'} {otherParty?.business_name || otherParty?.full_name || 'Unknown'}
               </Text>
             </View>
           </View>
@@ -130,31 +126,28 @@ const PaymentListScreen = () => {
         <View style={styles.paymentDetails}>
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>Amount:</Text>
-            <Text style={styles.detailValue}>{formatCurrency(item.amount)}</Text>
+            <Text style={[styles.detailValue, { color: isReceiver ? '#4CAF50' : '#333' }]}>
+              {isReceiver ? '+' : '-'}{formatCurrency(item.amount)}
+            </Text>
           </View>
           
-          <View style={styles.detailRow}>
-            <Text style={styles.detailLabel}>Method:</Text>
-            <Text style={styles.detailValue}>{item.payment_method?.replace('_', ' ')}</Text>
-          </View>
-          
-          {item.paid_at && (
+          {item.payment_method && (
             <View style={styles.detailRow}>
-              <Text style={styles.detailLabel}>Paid on:</Text>
-              <Text style={styles.detailValue}>{formatDate(item.paid_at)}</Text>
+              <Text style={styles.detailLabel}>Method:</Text>
+              <Text style={styles.detailValue}>{item.payment_method.replace('_', ' ')}</Text>
             </View>
           )}
           
-          {item.transaction_id && (
+          {item.paid_at && (
             <View style={styles.detailRow}>
-              <Text style={styles.detailLabel}>Transaction ID:</Text>
-              <Text style={styles.detailValue} numberOfLines={1}>{item.transaction_id}</Text>
+              <Text style={styles.detailLabel}>Date:</Text>
+              <Text style={styles.detailValue}>{formatDate(item.paid_at)}</Text>
             </View>
           )}
         </View>
       </TouchableOpacity>
     );
-  };
+  }, [userInfo?.id, navigation, formatCurrency, formatDate, getStatusColor]);
 
   if (!userInfo?.id) {
     return (
@@ -195,6 +188,26 @@ const PaymentListScreen = () => {
 
       {/* Content */}
       <View style={styles.contentContainer}>
+        {/* Stats Banner */}
+        {stats && !loading && (
+          <View style={styles.statsBanner}>
+            <View style={styles.statItem}>
+              <Text style={styles.statValue}>{stats.total}</Text>
+              <Text style={styles.statLabel}>Total</Text>
+            </View>
+            <View style={styles.statDivider} />
+            <View style={styles.statItem}>
+              <Text style={styles.statValue}>{stats.completed}</Text>
+              <Text style={styles.statLabel}>Completed</Text>
+            </View>
+            <View style={styles.statDivider} />
+            <View style={styles.statItem}>
+              <Text style={styles.statValue}>{formatCurrency(stats.totalAmount)}</Text>
+              <Text style={styles.statLabel}>Total Amount</Text>
+            </View>
+          </View>
+        )}
+
         {loading && !refreshing ? (
           <View style={styles.centerContent}>
             <ActivityIndicator size="large" color="#FF9800" />
@@ -285,6 +298,39 @@ const styles = StyleSheet.create({
   },
   contentContainer: {
     flex: 1,
+  },
+  statsBanner: {
+    flexDirection: 'row',
+    backgroundColor: 'white',
+    marginHorizontal: 16,
+    marginTop: 16,
+    marginBottom: 8,
+    borderRadius: 12,
+    padding: 16,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+  },
+  statItem: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  statValue: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#333',
+  },
+  statLabel: {
+    fontSize: 11,
+    color: colors.gray,
+    marginTop: 4,
+  },
+  statDivider: {
+    width: 1,
+    backgroundColor: '#E0E0E0',
+    marginHorizontal: 8,
   },
   listContent: {
     padding: 16,
