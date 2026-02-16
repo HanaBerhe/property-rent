@@ -17,6 +17,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors } from '../themes'; // Assuming themes/index.js exports colors
 import SearchBar from '../components/common/SearchBar';
+import FilterModal from '../components/common/FilterModal';
 import { searchEquipment } from '../services/search.service';
 import { fetchWithCache } from '../services/offline.service';
 import { handleError } from '../utils/errorHandler';
@@ -29,6 +30,20 @@ const EquipmentBrowseScreen = ({ navigation }) => {
   const [refreshing, setRefreshing] = useState(false);
   const [searchText, setSearchText] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [filterModalVisible, setFilterModalVisible] = useState(false);
+  const [activeFilters, setActiveFilters] = useState({
+    city: '',
+    region: '',
+    minPrice: '',
+    maxPrice: '',
+    availableOnly: true,
+    withDriver: null,
+    useLocation: false,
+    latitude: null,
+    longitude: null,
+    radiusKm: 50,
+  });
+  const [filterCount, setFilterCount] = useState(0);
 
   const categories = [
     { id: 'all', name: 'All', icon: 'apps' },
@@ -40,18 +55,42 @@ const EquipmentBrowseScreen = ({ navigation }) => {
 
   useEffect(() => {
     loadEquipment();
-  }, [selectedCategory, searchText]);
+  }, [selectedCategory, searchText, activeFilters]);
+
+  useEffect(() => {
+    // Count active filters
+    let count = 0;
+    if (activeFilters.city) count++;
+    if (activeFilters.region) count++;
+    if (activeFilters.minPrice) count++;
+    if (activeFilters.maxPrice) count++;
+    if (activeFilters.withDriver !== null) count++;
+    if (!activeFilters.availableOnly) count++; // Count if showing unavailable
+    if (activeFilters.useLocation) count++; // Count location-based search
+    setFilterCount(count);
+  }, [activeFilters]);
 
   const loadEquipment = async () => {
     try {
       setLoading(true);
 
+      const cacheKey = `equipment-${selectedCategory}-${searchText}-${JSON.stringify(activeFilters)}`;
+      
       const result = await fetchWithCache(
-        `equipment-${selectedCategory}-${searchText}`,
+        cacheKey,
         () => searchEquipment({
           searchText,
           category: selectedCategory,
-          availableOnly: true,
+          city: activeFilters.city || null,
+          region: activeFilters.region || null,
+          minPrice: activeFilters.minPrice ? parseFloat(activeFilters.minPrice) : null,
+          maxPrice: activeFilters.maxPrice ? parseFloat(activeFilters.maxPrice) : null,
+          availableOnly: activeFilters.availableOnly,
+          withDriver: activeFilters.withDriver,
+          useLocation: activeFilters.useLocation,
+          latitude: activeFilters.latitude,
+          longitude: activeFilters.longitude,
+          radiusKm: activeFilters.radiusKm || 50,
           sortBy: 'created_at',
           sortOrder: 'desc',
         }),
@@ -71,12 +110,23 @@ const EquipmentBrowseScreen = ({ navigation }) => {
   const handleRefresh = async () => {
     setRefreshing(true);
     try {
+      const cacheKey = `equipment-${selectedCategory}-${searchText}-${JSON.stringify(activeFilters)}`;
+      
       const result = await fetchWithCache(
-        `equipment-${selectedCategory}-${searchText}`,
+        cacheKey,
         () => searchEquipment({
           searchText,
           category: selectedCategory,
-          availableOnly: true,
+          city: activeFilters.city || null,
+          region: activeFilters.region || null,
+          minPrice: activeFilters.minPrice ? parseFloat(activeFilters.minPrice) : null,
+          maxPrice: activeFilters.maxPrice ? parseFloat(activeFilters.maxPrice) : null,
+          availableOnly: activeFilters.availableOnly,
+          withDriver: activeFilters.withDriver,
+          useLocation: activeFilters.useLocation,
+          latitude: activeFilters.latitude,
+          longitude: activeFilters.longitude,
+          radiusKm: activeFilters.radiusKm || 50,
           sortBy: 'created_at',
           sortOrder: 'desc',
         }),
@@ -91,6 +141,10 @@ const EquipmentBrowseScreen = ({ navigation }) => {
     } finally {
       setRefreshing(false);
     }
+  };
+
+  const handleApplyFilters = (newFilters) => {
+    setActiveFilters(newFilters);
   };
 
   const handleSearch = (text) => {
@@ -136,6 +190,7 @@ const EquipmentBrowseScreen = ({ navigation }) => {
         <Text style={styles.cardLocation} numberOfLines={1}>
           <MaterialCommunityIcons name="map-marker" size={14} color="#666" />
           {' '}{item.location || 'Addis Ababa, Ethiopia'}
+          {item.distance_km && ` • ${item.distance_km}km away`}
         </Text>
 
         <View style={styles.cardDivider} />
@@ -190,8 +245,16 @@ const EquipmentBrowseScreen = ({ navigation }) => {
               <Text style={styles.headerTitle}>Find Equipment</Text>
               <Text style={styles.headerSubtitle}>Best machinery for your project</Text>
             </View>
-            <TouchableOpacity style={styles.filterButton}>
+            <TouchableOpacity 
+              style={styles.filterButton}
+              onPress={() => setFilterModalVisible(true)}
+            >
               <MaterialCommunityIcons name="filter-variant" size={24} color="#fff" />
+              {filterCount > 0 && (
+                <View style={styles.filterBadge}>
+                  <Text style={styles.filterBadgeText}>{filterCount}</Text>
+                </View>
+              )}
             </TouchableOpacity>
           </View>
 
@@ -255,6 +318,14 @@ const EquipmentBrowseScreen = ({ navigation }) => {
           }
         />
       )}
+
+      {/* Filter Modal */}
+      <FilterModal
+        visible={filterModalVisible}
+        onClose={() => setFilterModalVisible(false)}
+        onApply={handleApplyFilters}
+        initialFilters={activeFilters}
+      />
     </View>
   );
 };
@@ -305,6 +376,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.3)',
+    position: 'relative',
+  },
+  filterBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    backgroundColor: '#FF5252',
+    borderRadius: 10,
+    minWidth: 20,
+    height: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 4,
+  },
+  filterBadgeText: {
+    color: '#fff',
+    fontSize: 11,
+    fontWeight: 'bold',
   },
   searchWrapper: {
     paddingHorizontal: 20,

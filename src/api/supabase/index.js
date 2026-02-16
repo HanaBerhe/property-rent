@@ -36,6 +36,12 @@ export * as CorporateService from './corporate.service';
 // Machinery Management (Maintenance & Performance)
 export * as MachineryService from './machinery.service';
 
+// Messaging & Communication
+export * as MessagingService from './messaging.service';
+
+// OTP Verification
+export * as OTPService from './otp.service';
+
 // Default export with all services
 export default {
   Auth: require('./auth.service').default,
@@ -47,4 +53,5 @@ export default {
   Dispute: require('./dispute.service').default,
   Admin: require('./admin.service').default,
   Corporate: require('./corporate.service').default,
+  Messaging: require('./messaging.service').default,
 };

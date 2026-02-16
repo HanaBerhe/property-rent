@@ -9,6 +9,8 @@ import {
   TouchableOpacity,
   Image,
   Platform,
+  Alert,
+  Switch,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSelector } from 'react-redux';
@@ -16,6 +18,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 
 import { useVendorEquipment } from '../../hooks/useEquipment';
+import { toggleEquipmentAvailability } from '../../api/supabase/equipment.service';
 import { colors, typography, spacing } from '../../themes';
 import PropertyCard from '../../components/ui/PropertyCard';
 
@@ -27,11 +30,33 @@ const PropertiesScreen = () => {
   const { data: properties, loading, error, refetch } = useVendorEquipment(userInfo?.id);
 
   const [refreshing, setRefreshing] = useState(false);
+  const [togglingAvailability, setTogglingAvailability] = useState({});
 
   const onRefresh = async () => {
     setRefreshing(true);
     await refetch();
     setRefreshing(false);
+  };
+
+  const handleToggleAvailability = async (equipmentId, currentStatus) => {
+    const newStatus = !currentStatus;
+    
+    setTogglingAvailability(prev => ({ ...prev, [equipmentId]: true }));
+    
+    const result = await toggleEquipmentAvailability(equipmentId, newStatus);
+    
+    if (result.success) {
+      Alert.alert(
+        'Success',
+        `Equipment marked as ${newStatus ? 'available' : 'unavailable'}`,
+        [{ text: 'OK' }]
+      );
+      await refetch(); // Refresh the list
+    } else {
+      Alert.alert('Error', result.error || 'Failed to update availability');
+    }
+    
+    setTogglingAvailability(prev => ({ ...prev, [equipmentId]: false }));
   };
 
   const handleAddProperty = () => {
@@ -134,10 +159,13 @@ const PropertiesScreen = () => {
             keyExtractor={(item) => item.id.toString()}
             renderItem={({ item }) => (
                 <View style={styles.cardWrapper}>
-                    <PropertyCard 
-                      property={item} 
-                      onPress={() => navigation.navigate('PropertyDetails', { equipment: item })} 
-                    />
+                    <TouchableOpacity 
+                      onPress={() => navigation.navigate('PropertyDetails', { equipment: item })}
+                      style={{ flex: 1 }}
+                    >
+                      <PropertyCard property={item} />
+                    </TouchableOpacity>
+                    
                     {/* Status Badge Overlay - using database field is_active */}
                     <View style={[
                         styles.statusBadge, 
@@ -156,6 +184,30 @@ const PropertiesScreen = () => {
                           <Text style={styles.statusText}>
                               {item.is_available ? 'Available' : 'Rented'}
                           </Text>
+                      </View>
+                    )}
+                    
+                    {/* UC-18: Edit Button */}
+                    <TouchableOpacity
+                      style={styles.editButton}
+                      onPress={() => navigation.navigate('EditProperty', { equipment: item })}
+                    >
+                      <MaterialCommunityIcons name="pencil" size={18} color="white" />
+                    </TouchableOpacity>
+                    
+                    {/* Availability Toggle - UC-14 */}
+                    {item.is_active && item.verification_status === 'verified' && (
+                      <View style={styles.availabilityToggleContainer}>
+                        <Text style={styles.toggleLabel}>
+                          {item.is_available ? 'Available for Rent' : 'Unavailable'}
+                        </Text>
+                        <Switch
+                          value={item.is_available}
+                          onValueChange={() => handleToggleAvailability(item.id, item.is_available)}
+                          disabled={togglingAvailability[item.id]}
+                          trackColor={{ false: '#ccc', true: '#FF9800' }}
+                          thumbColor={item.is_available ? '#FFF' : '#f4f3f4'}
+                        />
                       </View>
                     )}
                 </View>
@@ -283,12 +335,45 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     zIndex: 2,
   },
+  editButton: {
+    position: 'absolute',
+    bottom: 70,
+    right: 12,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#FF9800',
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 2,
+    ...Platform.select({
+      ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.2, shadowRadius: 3 },
+      android: { elevation: 4 },
+    }),
+  },
   statusText: {
     color: 'white',
     fontSize: 10,
     fontWeight: 'bold',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
+  },
+  availabilityToggleContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: 'white',
+    padding: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#E0E0E0',
+    marginTop: -1,
+    borderBottomLeftRadius: 12,
+    borderBottomRightRadius: 12,
+  },
+  toggleLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#333',
   },
   emptyContainer: {
     flex: 1,

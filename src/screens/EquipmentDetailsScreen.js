@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -6,13 +6,58 @@ import {
   ScrollView,
   Image,
   TouchableOpacity,
+  ActivityIndicator,
+  Linking,
+  Alert,
 } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useSelector } from 'react-redux';
 import { colors, typography, spacing } from '../themes';
 import Button from '../components/ui/Button';
+import { EquipmentService } from '../api';
+import { handleError, showSuccess } from '../utils/errorHandler';
 
 const EquipmentDetailsScreen = ({ route, navigation }) => {
-  const { equipment } = route.params;
+  const { equipment: initialEquipment, equipmentId } = route.params;
+  const { userInfo } = useSelector((state) => state.user);
+  const [equipment, setEquipment] = useState(initialEquipment);
+  const [loading, setLoading] = useState(!initialEquipment);
   const [selectedImage, setSelectedImage] = useState(0);
+
+  // Fetch equipment details if not provided
+  useEffect(() => {
+    if (!equipment && equipmentId) {
+      loadEquipmentDetails();
+    }
+  }, [equipmentId]);
+
+  const loadEquipmentDetails = async () => {
+    try {
+      setLoading(true);
+      const result = await EquipmentService.getEquipmentById(equipmentId);
+      
+      if (result.success) {
+        setEquipment(result.equipment);
+      } else {
+        handleError(result.error || 'Failed to load equipment details');
+        navigation.goBack();
+      }
+    } catch (error) {
+      handleError(error, 'Failed to load equipment');
+      navigation.goBack();
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading || !equipment) {
+    return (
+      <View style={[styles.container, styles.loadingContainer]}>
+        <ActivityIndicator size="large" color={colors.primary} />
+        <Text style={styles.loadingText}>Loading equipment details...</Text>
+      </View>
+    );
+  }
 
   // Map database fields correctly from equipment table schema
   const images = equipment.images && equipment.images.length > 0 
@@ -41,11 +86,117 @@ const EquipmentDetailsScreen = ({ route, navigation }) => {
   const ownerAvatar = equipment.vendor?.avatar_url;
 
   const handleBookNow = () => {
-    navigation.navigate('BookingConfirmation', { equipment });
+    if (!userInfo) {
+      Alert.alert(
+        'Login Required',
+        'Please login to request a booking',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Login', onPress: () => navigation.navigate('Login') },
+        ]
+      );
+      return;
+    }
+
+    navigation.navigate('BookingRequest', { equipment });
   };
 
   const handleContactOwner = () => {
-    console.log('Contact owner:', equipment.vendor_id);
+    if (!ownerPhone || ownerPhone === 'Contact available') {
+      Alert.alert('Contact Info', 'Phone number not available');
+      return;
+    }
+
+    Alert.alert(
+      'Contact Owner',
+      `How would you like to contact ${ownerName}?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: '📞 Call',
+          onPress: () => handlePhoneCall(),
+        },
+        {
+          text: '💬 WhatsApp',
+          onPress: () => handleWhatsApp(),
+        },
+        {
+          text: '✉️ In-App Message',
+          onPress: () => {
+            navigation.navigate('Chat', {
+              recipientId: equipment.vendor_id,
+              recipientName: ownerName,
+            });
+          },
+        },
+      ]
+    );
+  };
+
+  const handlePhoneCall = () => {
+    try {
+      const phoneNumber = ownerPhone.replace(/[^0-9+]/g, '');
+      Linking.openURL(`tel:${phoneNumber}`).catch(() => {
+        Alert.alert('Error', 'Unable to make phone call');
+      });
+    } catch (error) {
+      Alert.alert('Error', 'Unable to make phone call');
+    }
+  };
+
+  const handleWhatsApp = async () => {
+    try {
+      // Format phone number for WhatsApp (remove spaces, dashes, etc.)
+      let phoneNumber = ownerPhone.replace(/[^0-9+]/g, '');
+      
+      // If number starts with 0, replace with +251 (Ethiopia country code)
+      if (phoneNumber.startsWith('0')) {
+        phoneNumber = '+251' + phoneNumber.substring(1);
+      }
+      
+      // Remove + for WhatsApp URL
+      const whatsappNumber = phoneNumber.replace('+', '');
+      
+      // Pre-filled message for Ethiopia context
+      const message = `Hello! I'm interested in renting your ${equipment.title}. Is it still available?`;
+      const whatsappUrl = `whatsapp://send?phone=${whatsappNumber}&text=${encodeURIComponent(message)}`;
+      
+      // Check if WhatsApp is installed
+      const canOpen = await Linking.canOpenURL(whatsappUrl);
+      
+      if (canOpen) {
+        await Linking.openURL(whatsappUrl);
+      } else {
+        // Fallback to web WhatsApp
+        const webWhatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+        await Linking.openURL(webWhatsappUrl);
+      }
+    } catch (error) {
+      Alert.alert(
+        'WhatsApp Not Available',
+        'Please install WhatsApp or use the call option',
+        [{ text: 'OK' }]
+      );
+    }
+  };
+
+  const handleViewTerms = () => {
+    Alert.alert(
+      'Terms of Use',
+      `Equipment Rental Terms:\n\n` +
+      `1. Rental Period: Minimum 1 day, charged per 24 hours\n\n` +
+      `2. Payment: Full payment required before equipment release\n\n` +
+      `3. Security Deposit: May be required based on equipment value\n\n` +
+      `4. Insurance: Renter responsible for equipment damage/loss\n\n` +
+      `5. Usage: Equipment must be used for intended purpose only\n\n` +
+      `6. Maintenance: Daily checks and proper care required\n\n` +
+      `7. Return: Equipment must be returned in same condition\n\n` +
+      `8. Late Fees: Additional charges apply for late returns\n\n` +
+      `9. Cancellation: 24-hour notice required for refund\n\n` +
+      `10. Liability: Renter assumes all operational risks\n\n` +
+      `By booking, you agree to these terms and conditions.`,
+      [{ text: 'I Understand', style: 'default' }]
+    );
   };
 
   return (
@@ -193,14 +344,78 @@ const EquipmentDetailsScreen = ({ route, navigation }) => {
               )}
               <View style={styles.ownerInfo}>
                 <Text style={styles.ownerName}>{ownerName}</Text>
-                <Text style={styles.ownerPhone}>{ownerPhone}</Text>
+                <Text style={styles.ownerPhone}>
+                  <MaterialCommunityIcons name="phone" size={14} color={colors.gray} />
+                  {' '}{ownerPhone}
+                </Text>
+                <Text style={styles.ownerLocation}>
+                  <MaterialCommunityIcons name="map-marker" size={14} color={colors.gray} />
+                  {' '}{city}, {region}
+                </Text>
               </View>
+            </View>
+
+            {/* Quick Contact Buttons */}
+            <View style={styles.contactButtonsRow}>
               <TouchableOpacity
-                style={styles.contactButton}
-                onPress={handleContactOwner}
+                style={[styles.quickContactButton, styles.callButton]}
+                onPress={handlePhoneCall}
               >
-                <Text style={styles.contactButtonText}>Contact</Text>
+                <MaterialCommunityIcons name="phone" size={20} color={colors.white} />
+                <Text style={styles.quickContactText}>Call</Text>
               </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.quickContactButton, styles.whatsappButton]}
+                onPress={handleWhatsApp}
+              >
+                <MaterialCommunityIcons name="whatsapp" size={20} color={colors.white} />
+                <Text style={styles.quickContactText}>WhatsApp</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.quickContactButton, styles.messageButton]}
+                onPress={() => navigation.navigate('Chat', {
+                  recipientId: equipment.vendor_id,
+                  recipientName: ownerName,
+                })}
+              >
+                <MaterialCommunityIcons name="message-text" size={20} color={colors.white} />
+                <Text style={styles.quickContactText}>Message</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Terms of Use */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Terms of Use</Text>
+            <TouchableOpacity 
+              style={styles.termsCard}
+              onPress={handleViewTerms}
+            >
+              <MaterialCommunityIcons name="file-document-outline" size={24} color="#FF9800" />
+              <View style={styles.termsInfo}>
+                <Text style={styles.termsTitle}>Rental Terms & Conditions</Text>
+                <Text style={styles.termsSubtitle}>
+                  View rental agreement, payment terms, and usage policies
+                </Text>
+              </View>
+              <MaterialCommunityIcons name="chevron-right" size={24} color={colors.gray} />
+            </TouchableOpacity>
+            
+            <View style={styles.termsHighlights}>
+              <View style={styles.termItem}>
+                <MaterialCommunityIcons name="shield-check" size={20} color="#4CAF50" />
+                <Text style={styles.termText}>Insurance covered</Text>
+              </View>
+              <View style={styles.termItem}>
+                <MaterialCommunityIcons name="clock-outline" size={20} color="#2196F3" />
+                <Text style={styles.termText}>24-hour minimum</Text>
+              </View>
+              <View style={styles.termItem}>
+                <MaterialCommunityIcons name="cash-refund" size={20} color="#FF9800" />
+                <Text style={styles.termText}>Refundable deposit</Text>
+              </View>
             </View>
           </View>
 
@@ -431,6 +646,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     padding: spacing.md,
     borderRadius: 12,
+    marginBottom: spacing.md,
   },
   ownerAvatar: {
     width: 48,
@@ -464,17 +680,105 @@ const styles = StyleSheet.create({
   ownerPhone: {
     fontSize: typography.fontSize.sm,
     color: colors.gray,
+    marginBottom: spacing.xs,
+  },
+  ownerLocation: {
+    fontSize: typography.fontSize.sm,
+    color: colors.gray,
+  },
+  contactButtonsRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  quickContactButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.md,
+    borderRadius: 12,
+    gap: spacing.xs,
+  },
+  callButton: {
+    backgroundColor: '#2196F3',
+  },
+  whatsappButton: {
+    backgroundColor: '#25D366',
+  },
+  messageButton: {
+    backgroundColor: '#FF9800',
+  },
+  quickContactText: {
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.white,
   },
   contactButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: '#FF9800',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: 20,
+    gap: spacing.xs,
   },
   contactButtonText: {
     fontSize: typography.fontSize.sm,
     fontWeight: typography.fontWeight.bold,
     color: colors.white,
+  },
+  termsCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.background,
+    padding: spacing.md,
+    borderRadius: 12,
+    marginBottom: spacing.md,
+  },
+  termsInfo: {
+    flex: 1,
+    marginLeft: spacing.md,
+  },
+  termsTitle: {
+    fontSize: typography.fontSize.md,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.dark,
+    marginBottom: spacing.xs,
+  },
+  termsSubtitle: {
+    fontSize: typography.fontSize.sm,
+    color: colors.gray,
+    lineHeight: 18,
+  },
+  termsHighlights: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  termItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.white,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.lightGray,
+    gap: spacing.xs,
+  },
+  termText: {
+    fontSize: typography.fontSize.sm,
+    color: colors.dark,
+    fontWeight: typography.fontWeight.medium,
+  },
+  loadingContainer: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    marginTop: spacing.md,
+    fontSize: typography.fontSize.md,
+    color: colors.gray,
   },
   bottomBar: {
     flexDirection: 'row',

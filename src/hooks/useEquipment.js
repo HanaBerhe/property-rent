@@ -22,6 +22,9 @@ export const useEquipmentList = (filters = {}, options = {}) => {
 
   const { enabled = true, refetchInterval } = options;
 
+  // Stringify filters to avoid infinite loops from object reference changes
+  const filtersString = JSON.stringify(filters);
+
   const fetchData = useCallback(async () => {
     if (!enabled) return;
 
@@ -29,7 +32,8 @@ export const useEquipmentList = (filters = {}, options = {}) => {
       setLoading(true);
       setError(null);
       
-      const result = await getEquipment(filters);
+      const parsedFilters = JSON.parse(filtersString);
+      const result = await getEquipment(parsedFilters);
       
       if (result.success) {
         setData(result.equipment);
@@ -41,7 +45,7 @@ export const useEquipmentList = (filters = {}, options = {}) => {
     } finally {
       setLoading(false);
     }
-  }, [filters, enabled]);
+  }, [filtersString, enabled]);
 
   const refetch = useCallback(async () => {
     setRefetching(true);

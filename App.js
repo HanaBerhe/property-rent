@@ -8,12 +8,24 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import HeroScreen from './src/screens/HeroScreen';
 import LoginScreen from './src/screens/LoginScreen';
+import WelcomeScreen from './src/screens/WelcomeScreen';
+import RegisterScreen from './src/screens/RegisterScreen';
+import RegisterScreenNew from './src/screens/RegisterScreenNew';
+import OTPVerificationScreen from './src/screens/OTPVerificationScreen';
+import CompleteRegistrationScreen from './src/screens/CompleteRegistrationScreen';
+import PhoneLoginScreen from './src/screens/PhoneLoginScreen';
 import ForgotPasswordScreen from './src/screens/ForgotPasswordScreen';
 import ResetPasswordScreen from './src/screens/ResetPasswordScreen';
 import EmailVerificationScreen from './src/screens/EmailVerificationScreen';
+import EditProfileScreen from './src/screens/EditProfileScreen';
+import AccountSettingsScreen from './src/screens/AccountSettingsScreen';
+import SessionManagementScreen from './src/screens/SessionManagementScreen';
+import ChangePasswordScreen from './src/screens/ChangePasswordScreen';
+import DocumentUploadScreen from './src/screens/DocumentUploadScreen';
 import MainAppNavigator from './src/navigation/MainAppNavigator';
 import { getCurrentAuthUser } from './src/api/supabase/auth.service';
 import { subscribeToNetworkChanges } from './src/services/offline.service';
+import { startActivityTracking, stopActivityTracking } from './src/services/activityTracking.service';
 
 const Stack = createStackNavigator();
 
@@ -39,6 +51,9 @@ export default function App() {
             fullName: result.profile.full_name,
           };
           store.dispatch(setUser(userData));
+          
+          // Start activity tracking for logged-in user
+          startActivityTracking(userData.id);
         }
       } catch (error) {
         console.log('Error loading current user:', error);
@@ -70,6 +85,11 @@ export default function App() {
 
     return () => {
       if (unsubscribe) unsubscribe();
+      // Stop activity tracking on unmount
+      const state = store.getState();
+      if (state.user?.userInfo?.id) {
+        stopActivityTracking(state.user.userInfo.id);
+      }
     };
   }, []);
 
@@ -85,10 +105,21 @@ export default function App() {
             )}
             <Stack.Navigator screenOptions={{ headerShown: false }}>
               <Stack.Screen name="Hero" component={HeroScreen} />
+              <Stack.Screen name="Welcome" component={WelcomeScreen} />
               <Stack.Screen name="Login" component={LoginScreen} />
+              <Stack.Screen name="Register" component={RegisterScreenNew} />
+              {/* <Stack.Screen name="RegisterOld" component={RegisterScreen} /> */}
+              <Stack.Screen name="OTPVerification" component={OTPVerificationScreen} />
+              <Stack.Screen name="CompleteRegistration" component={CompleteRegistrationScreen} />
+              <Stack.Screen name="PhoneLogin" component={PhoneLoginScreen} />
               <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
               <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
               <Stack.Screen name="EmailVerification" component={EmailVerificationScreen} />
+              <Stack.Screen name="EditProfile" component={EditProfileScreen} />
+              <Stack.Screen name="AccountSettings" component={AccountSettingsScreen} />
+              <Stack.Screen name="SessionManagement" component={SessionManagementScreen} />
+              <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
+              <Stack.Screen name="DocumentUpload" component={DocumentUploadScreen} />
               <Stack.Screen name="MainApp" component={MainAppNavigator} />
             </Stack.Navigator>
           </NavigationContainer>

@@ -25,20 +25,15 @@ import colors from '../themes/colors';
 const { width, height } = Dimensions.get('window');
 
 const LoginScreen = ({ navigation }) => {
-  const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [isLogin, setIsLogin] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [fadeAnim] = useState(new Animated.Value(0));
   
   const [errors, setErrors] = useState({
-    fullName: '',
     email: '',
     password: '',
-    confirmPassword: '',
   });
   
   const dispatch = useDispatch();
@@ -64,23 +59,6 @@ const LoginScreen = ({ navigation }) => {
     return '';
   };
 
-  const validateFullName = (name) => {
-    if (!name) return 'Name is required';
-    if (name.length < 2) return 'Name too short';
-    return '';
-  };
-
-  const validateConfirmPassword = (password, confirmPassword) => {
-    if (!confirmPassword) return 'Confirm password';
-    if (password !== confirmPassword) return 'Passwords do not match';
-    return '';
-  };
-
-  const handleFullNameChange = (text) => {
-    setFullName(text);
-    if (errors.fullName) setErrors({ ...errors, fullName: '' });
-  };
-
   const handleEmailChange = (text) => {
     setEmail(text);
     if (errors.email) setErrors({ ...errors, email: '' });
@@ -91,17 +69,10 @@ const LoginScreen = ({ navigation }) => {
     if (errors.password) setErrors({ ...errors, password: '' });
   };
 
-  const handleConfirmPasswordChange = (text) => {
-    setConfirmPassword(text);
-    if (errors.confirmPassword) setErrors({ ...errors, confirmPassword: '' });
-  };
-
-  const handleAuth = async () => {
+  const handleLogin = async () => {
     const newErrors = {
-      fullName: !isLogin ? validateFullName(fullName) : '',
       email: validateEmail(email),
       password: validatePassword(password),
-      confirmPassword: !isLogin ? validateConfirmPassword(password, confirmPassword) : '',
     };
 
     setErrors(newErrors);
@@ -111,44 +82,20 @@ const LoginScreen = ({ navigation }) => {
     setIsLoading(true);
     
     try {
-      if (isLogin) {
-        const result = await AuthService.loginUser(email, password);
-        if (result.success) {
-          const userData = {
-            id: result.profile.id,
-            ...result.profile,
-            name: result.profile.full_name,
-            fullName: result.profile.full_name,
-          };
-          dispatch(setUser(userData));
-          showSuccess('Welcome back!');
-          navigation.replace('MainApp');
-        } else {
-          setErrors({ ...errors, email: result.error || 'Invalid credentials' });
-          handleError(result.error || 'Invalid credentials');
-        }
+      const result = await AuthService.loginUser(email, password);
+      if (result.success) {
+        const userData = {
+          id: result.profile.id,
+          ...result.profile,
+          name: result.profile.full_name,
+          fullName: result.profile.full_name,
+        };
+        dispatch(setUser(userData));
+        showSuccess('Welcome back!');
+        navigation.replace('MainApp');
       } else {
-        const result = await AuthService.registerUser({
-          email,
-          password,
-          phone: '+251900000000',
-          fullName,
-          role: 'customer',
-        });
-        if (result.success) {
-          const userData = {
-            id: result.profile.id,
-            ...result.profile,
-            name: result.profile.full_name,
-            fullName: result.profile.full_name,
-          };
-          dispatch(setUser(userData));
-          showSuccess('Account created!');
-          navigation.replace('MainApp');
-        } else {
-          setErrors({ ...errors, email: result.error || 'Could not create account' });
-          handleError(result.error || 'Could not create account');
-        }
+        setErrors({ ...errors, email: result.error || 'Invalid credentials' });
+        handleError(result.error || 'Invalid credentials');
       }
     } catch (error) {
       setErrors({ ...errors, email: error.message || 'An error occurred' });
@@ -198,35 +145,12 @@ const LoginScreen = ({ navigation }) => {
                       <Text style={styles.brandName}>Ethioz Rent</Text>
                    </View>
                    
-                   <Text style={styles.pageTitle}>
-                     {isLogin ? 'Welcome Back.' : 'Get Started.'}
-                   </Text>
-                   <Text style={styles.pageSubtitle}>
-                     {isLogin ? 'Enter your details to sign in.' : 'Create an account to begin renting.'}
-                   </Text>
+                   <Text style={styles.pageTitle}>Welcome Back.</Text>
+                   <Text style={styles.pageSubtitle}>Sign in to continue.</Text>
                 </View>
 
                 {/* Form Container */}
                 <Animated.View style={[styles.formContainer, { opacity: fadeAnim }]}>
-                  
-                  {!isLogin && (
-                    <View style={styles.inputGroup}>
-                      <Text style={styles.label}>Full Name</Text>
-                      <View style={[styles.inputWrapper, errors.fullName && styles.inputError]}>
-                        <MaterialCommunityIcons name="account" size={20} color={colors.gray} />
-                        <TextInput
-                          style={styles.input}
-                          value={fullName}
-                          onChangeText={handleFullNameChange}
-                          placeholder="Your Name"
-                          placeholderTextColor="rgba(255,255,255,0.4)"
-                          autoCapitalize="words"
-                          editable={!isLoading}
-                        />
-                      </View>
-                      {errors.fullName ? <Text style={styles.errorText}>{errors.fullName}</Text> : null}
-                    </View>
-                  )}
 
                   <View style={styles.inputGroup}>
                     <Text style={styles.label}>Email</Text>
@@ -270,49 +194,33 @@ const LoginScreen = ({ navigation }) => {
                     {errors.password ? <Text style={styles.errorText}>{errors.password}</Text> : null}
                   </View>
 
-                  {!isLogin && (
-                    <View style={styles.inputGroup}>
-                      <Text style={styles.label}>Confirm Password</Text>
-                      <View style={[styles.inputWrapper, errors.confirmPassword && styles.inputError]}>
-                        <MaterialCommunityIcons name="lock-check" size={20} color={colors.gray} />
-                        <TextInput
-                          style={styles.input}
-                          value={confirmPassword}
-                          onChangeText={handleConfirmPasswordChange}
-                          placeholder="••••••••"
-                          placeholderTextColor="rgba(255,255,255,0.4)"
-                          secureTextEntry
-                          editable={!isLoading}
-                        />
-                      </View>
-                      {errors.confirmPassword ? <Text style={styles.errorText}>{errors.confirmPassword}</Text> : null}
-                    </View>
-                  )}
+                  <TouchableOpacity
+                    style={styles.forgotPassword}
+                    onPress={() => navigation.navigate('ForgotPassword')}
+                  >
+                    <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
+                  </TouchableOpacity>
 
                   <TouchableOpacity
                     style={styles.actionButton}
-                    onPress={handleAuth}
+                    onPress={handleLogin}
                     disabled={isLoading}
                     activeOpacity={0.8}
                   >
                     {isLoading ? (
                       <ActivityIndicator color={colors.black} />
                     ) : (
-                      <Text style={styles.actionButtonText}>
-                        {isLogin ? 'Sign In' : 'Create Account'}
-                      </Text>
+                      <>
+                        <Text style={styles.actionButtonText}>Sign In</Text>
+                        <MaterialCommunityIcons name="arrow-right" size={20} color={colors.black} style={{marginLeft: 8}} />
+                      </>
                     )}
-                    <MaterialCommunityIcons name="arrow-right" size={20} color={colors.black} style={{marginLeft: 8}} />
                   </TouchableOpacity>
 
                   <View style={styles.footer}>
-                     <Text style={styles.footerText}>
-                       {isLogin ? "Don't have an account?" : "Already have an account?"}
-                     </Text>
-                     <TouchableOpacity onPress={() => { setIsLogin(!isLogin); setErrors({}); }}>
-                        <Text style={styles.footerLink}>
-                          {isLogin ? 'Sign Up' : 'Log In'}
-                        </Text>
+                     <Text style={styles.footerText}>Don't have an account?</Text>
+                     <TouchableOpacity onPress={() => navigation.navigate('Register')}>
+                        <Text style={styles.footerLink}>Sign Up</Text>
                      </TouchableOpacity>
                   </View>
 
@@ -434,6 +342,15 @@ const styles = StyleSheet.create({
     color: '#FF6B6B',
     fontSize: 12,
     marginTop: 6,
+  },
+  forgotPassword: {
+    alignSelf: 'flex-end',
+    marginBottom: 10,
+  },
+  forgotPasswordText: {
+    color: colors.primary,
+    fontSize: 14,
+    fontWeight: '600',
   },
   actionButton: {
     backgroundColor: colors.primary,

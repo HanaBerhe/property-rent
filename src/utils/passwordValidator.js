@@ -1,20 +1,16 @@
 /**
  * Password Validation Utility
- * Provides password strength validation and feedback
+ * Validates password strength and provides feedback
  */
 
-/**
- * Validate password strength
- * @param {string} password - Password to validate
- * @returns {Object} - { strength: number (0-4), feedback: string, color: string }
- */
 export const validatePasswordStrength = (password) => {
   if (!password) {
     return {
-      strength: 0,
-      feedback: 'Enter a password',
-      color: '#d1d5db',
+      isValid: false,
+      strengthText: 'No Password',
       percentage: 0,
+      color: '#9E9E9E',
+      feedback: 'Enter a password',
     };
   }
 
@@ -23,123 +19,102 @@ export const validatePasswordStrength = (password) => {
 
   // Length check
   if (password.length >= 8) {
-    strength += 1;
+    strength += 25;
+  } else if (password.length >= 6) {
+    strength += 15;
+    feedback.push('Use 8+ characters');
   } else {
-    feedback.push('at least 8 characters');
+    feedback.push('Too short (min 6)');
   }
 
   // Uppercase check
   if (/[A-Z]/.test(password)) {
-    strength += 1;
+    strength += 20;
   } else {
-    feedback.push('an uppercase letter');
+    feedback.push('Add uppercase letter');
   }
 
   // Lowercase check
   if (/[a-z]/.test(password)) {
-    strength += 1;
+    strength += 20;
   } else {
-    feedback.push('a lowercase letter');
+    feedback.push('Add lowercase letter');
   }
 
   // Number check
-  if (/[0-9]/.test(password)) {
-    strength += 1;
+  if (/\d/.test(password)) {
+    strength += 20;
   } else {
-    feedback.push('a number');
+    feedback.push('Add a number');
   }
 
   // Special character check
-  if (/[^A-Za-z0-9]/.test(password)) {
-    strength += 1;
+  if (/[!@#$%^&*(),.?":{}|<>]/.test(password)) {
+    strength += 15;
   } else {
-    feedback.push('a special character');
+    feedback.push('Add special character');
   }
 
-  // Determine strength level and color
+  // Determine strength level
   let strengthText = '';
   let color = '';
-  let percentage = 0;
+  let isValid = false;
 
-  if (strength <= 1) {
-    strengthText = 'Very Weak';
-    color = '#ef4444'; // red
-    percentage = 20;
-  } else if (strength === 2) {
+  if (strength < 40) {
     strengthText = 'Weak';
-    color = '#f97316'; // orange
-    percentage = 40;
-  } else if (strength === 3) {
+    color = '#F44336';
+    isValid = false;
+  } else if (strength < 60) {
     strengthText = 'Fair';
-    color = '#eab308'; // yellow
-    percentage = 60;
-  } else if (strength === 4) {
+    color = '#FF9800';
+    isValid = password.length >= 6;
+  } else if (strength < 80) {
     strengthText = 'Good';
-    color = '#22c55e'; // green
-    percentage = 80;
+    color = '#FFC107';
+    isValid = true;
   } else {
     strengthText = 'Strong';
-    color = '#16a34a'; // dark green
-    percentage = 100;
+    color = '#4CAF50';
+    isValid = true;
   }
 
-  const feedbackText = feedback.length > 0 
-    ? `Add ${feedback.join(', ')}`
-    : 'Strong password!';
-
   return {
-    strength,
+    isValid,
     strengthText,
-    feedback: feedbackText,
+    percentage: strength,
     color,
-    percentage,
-    isValid: strength >= 3, // At least "Fair" strength
+    feedback: feedback.length > 0 ? feedback.join(', ') : 'Great password!',
   };
 };
 
 /**
- * Get password requirements list
- * @returns {Array} - List of password requirements
+ * Validate password meets minimum requirements
  */
-export const getPasswordRequirements = () => {
-  return [
-    'At least 8 characters long',
-    'Contains uppercase letter (A-Z)',
-    'Contains lowercase letter (a-z)',
-    'Contains number (0-9)',
-    'Contains special character (!@#$%^&*)',
-  ];
+export const isPasswordValid = (password) => {
+  if (!password || password.length < 6) {
+    return { valid: false, message: 'Password must be at least 6 characters' };
+  }
+
+  return { valid: true, message: '' };
 };
 
 /**
- * Check if password meets minimum requirements
- * @param {string} password - Password to check
- * @returns {boolean} - True if meets minimum requirements
+ * Check if passwords match
  */
-export const meetsMinimumRequirements = (password) => {
-  return password && password.length >= 6;
-};
+export const doPasswordsMatch = (password, confirmPassword) => {
+  if (!confirmPassword) {
+    return { match: false, message: 'Please confirm your password' };
+  }
 
-/**
- * Get color for strength level
- * @param {number} strength - Strength level (0-5)
- * @returns {string} - Color hex code
- */
-export const getPasswordStrengthColor = (strength) => {
-  const colors = {
-    0: '#d1d5db', // gray
-    1: '#ef4444', // red
-    2: '#f97316', // orange
-    3: '#eab308', // yellow
-    4: '#22c55e', // green
-    5: '#16a34a', // dark green
-  };
-  return colors[strength] || colors[0];
+  if (password !== confirmPassword) {
+    return { match: false, message: 'Passwords do not match' };
+  }
+
+  return { match: true, message: '' };
 };
 
 export default {
   validatePasswordStrength,
-  getPasswordRequirements,
-  meetsMinimumRequirements,
-  getPasswordStrengthColor,
+  isPasswordValid,
+  doPasswordsMatch,
 };

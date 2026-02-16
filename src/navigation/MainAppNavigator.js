@@ -9,12 +9,18 @@ import { useSelector } from 'react-redux';
 import HeroScreen from '../screens/HeroScreen';
 import DashboardScreen from '../screens/main/DashboardScreen';
 import BookingsScreen from '../screens/main/BookingsScreen';
+import VendorBookingsScreen from '../screens/main/VendorBookingsScreen';
 import PropertiesScreen from '../screens/main/PropertiesScreen';
 import PropertyDetailsScreen from '../screens/main/PropertyDetailsScreen';
 import AddPropertyScreen from '../screens/main/AddPropertyScreen';
+import EditPropertyScreen from '../screens/main/EditPropertyScreen';
+import ListingSuccessScreen from '../screens/main/ListingSuccessScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import EquipmentBrowseScreen from '../screens/EquipmentBrowseScreen';
 import EquipmentDetailsScreen from '../screens/EquipmentDetailsScreen';
+import BookingRequestScreen from '../screens/BookingRequestScreen';
+import BookingDetailsScreen from '../screens/BookingDetailsScreen';
+import PaymentScreen from '../screens/PaymentScreen';
 import ContractListScreen from '../screens/contracts/ContractListScreen';
 import ContractDetailsScreen from '../screens/contracts/ContractDetailsScreen';
 import CreateContractScreen from '../screens/contracts/CreateContractScreen';
@@ -31,6 +37,8 @@ import DisputesListScreen from '../screens/disputes/DisputesListScreen';
 import DisputeDetailsScreen from '../screens/disputes/DisputeDetailsScreen';
 import AdminDisputesScreen from '../screens/disputes/AdminDisputesScreen';
 import NotificationsListScreen from '../screens/notifications/NotificationsListScreen';
+import ConversationsListScreen from '../screens/messages/ConversationsListScreen';
+import ChatScreen from '../screens/messages/ChatScreen';
 import AuditLogScreen from '../screens/audit/AuditLogScreen';
 import ReportsScreen from '../screens/reports/ReportsScreen';
 import PerformanceSheetReport from '../screens/reports/PerformanceSheetReport';
@@ -39,6 +47,15 @@ import WorkingHoursReport from '../screens/reports/WorkingHoursReport';
 import AdminDashboardScreen from '../screens/admin/AdminDashboardScreen';
 import UserManagementScreen from '../screens/admin/UserManagementScreen';
 import AdminGuideScreen from '../screens/admin/AdminGuideScreen';
+import EquipmentVerificationScreen from '../screens/admin/EquipmentVerificationScreen';
+import CategoryManagementScreen from '../screens/admin/CategoryManagementScreen';
+import PaymentOversightScreen from '../screens/admin/PaymentOversightScreen';
+import ComplianceControlScreen from '../screens/admin/ComplianceControlScreen';
+import AnalyticsDashboardScreen from '../screens/admin/AnalyticsDashboardScreen';
+import CorporateRegistrationScreen from '../screens/corporate/CorporateRegistrationScreen';
+import BulkRentalScreen from '../screens/corporate/BulkRentalScreen';
+import CorporateDashboardScreen from '../screens/corporate/CorporateDashboardScreen';
+import CorporateInvoicesScreen from '../screens/corporate/CorporateInvoicesScreen';
 
 // Import role utility functions
 import { isAdmin, isLessee, isLessor } from '../utils/roleUtils';
@@ -59,6 +76,21 @@ function HomeStack() {
       <Stack.Screen 
         name="EquipmentDetails" 
         component={EquipmentDetailsScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="BookingRequest" 
+        component={BookingRequestScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="BookingDetails" 
+        component={BookingDetailsScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="Payment" 
+        component={PaymentScreen} 
         options={{ headerShown: false }} 
       />
       <Stack.Screen 
@@ -89,6 +121,11 @@ function PropertiesStack() {
         component={PropertyDetailsScreen} 
         options={{ headerShown: false }} 
       />
+      <Stack.Screen 
+        name="EditProperty" 
+        component={EditPropertyScreen} 
+        options={{ headerShown: false }} 
+      />
     </Stack.Navigator>
   );
 }
@@ -101,6 +138,11 @@ function AddPropertyStack() {
         name="AddProperty" 
         component={AddPropertyScreen} 
         options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="ListingSuccess" 
+        component={ListingSuccessScreen} 
+        options={{ headerShown: false, gestureEnabled: false }} 
       />
     </Stack.Navigator>
   );
@@ -252,6 +294,27 @@ function NotificationsStack() {
   );
 }
 
+// Messages Stack
+function MessagesStack() {
+  return (
+    <Stack.Navigator>
+      <Stack.Screen 
+        name="ConversationsList" 
+        component={ConversationsListScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="ChatScreen" 
+        component={ChatScreen} 
+        options={{ 
+          headerShown: true,
+          headerBackTitle: 'Back',
+        }} 
+      />
+    </Stack.Navigator>
+  );
+}
+
 // Reports Stack
 function ReportsStack() {
   return (
@@ -309,6 +372,31 @@ function AdminDashboardStack() {
         component={AdminDisputesScreen} 
         options={{ headerShown: false }} 
       />
+      <Stack.Screen 
+        name="EquipmentVerification" 
+        component={EquipmentVerificationScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="CategoryManagement" 
+        component={CategoryManagementScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="PaymentOversight" 
+        component={PaymentOversightScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="ComplianceControl" 
+        component={ComplianceControlScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="AnalyticsDashboard" 
+        component={AnalyticsDashboardScreen} 
+        options={{ headerShown: false }} 
+      />
     </Stack.Navigator>
   );
 }
@@ -338,6 +426,21 @@ function DashboardStack() {
       <Stack.Screen 
         name="Bookings" 
         component={BookingsScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="VendorBookings" 
+        component={VendorBookingsScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="BookingDetails" 
+        component={BookingDetailsScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="Payment" 
+        component={PaymentScreen} 
         options={{ headerShown: false }} 
       />
       <Stack.Screen 
@@ -435,6 +538,26 @@ function DashboardStack() {
         component={NotificationsListScreen} 
         options={{ headerShown: false }} 
       />
+      <Stack.Screen 
+        name="CorporateRegistration" 
+        component={CorporateRegistrationScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="BulkRental" 
+        component={BulkRentalScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="CorporateDashboard" 
+        component={CorporateDashboardScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="CorporateInvoices" 
+        component={CorporateInvoicesScreen} 
+        options={{ headerShown: false }} 
+      />
     </Stack.Navigator>
   );
 }
@@ -520,6 +643,14 @@ function CustomerTabNavigator() {
         options={{ 
           title: 'Profile',
           tabBarTestID: 'profile-tab'
+        }} 
+      />
+      <Tab.Screen 
+        name="MessagesTab" 
+        component={MessagesStack} 
+        options={{ 
+          title: 'Messages',
+          tabBarTestID: 'messages-tab'
         }} 
       />
     </Tab.Navigator>
@@ -632,6 +763,14 @@ function AdminTabNavigator() {
         }} 
       />
       <Tab.Screen 
+        name="MessagesTab" 
+        component={MessagesStack} 
+        options={{ 
+          title: 'Messages',
+          tabBarTestID: 'messages-tab'
+        }} 
+      />
+      <Tab.Screen 
         name="ReportsTab" 
         component={ReportsStack} 
         options={{ 
@@ -648,9 +787,31 @@ export default function MainAppNavigator() {
   const { userInfo } = useSelector(state => state.user);
   
   // Determine which navigator to show based on user role
+  // Admin gets full admin dashboard
   if (isAdmin(userInfo)) {
     return <AdminTabNavigator />;
-  } else {
+  }
+  
+  // Support staff gets admin dashboard (with limited permissions handled in components)
+  if (userInfo?.role === 'support') {
+    return <AdminTabNavigator />;
+  }
+  
+  // Vendor gets customer navigator (can list equipment and manage bookings)
+  if (userInfo?.role === 'vendor') {
     return <CustomerTabNavigator />;
   }
+  
+  // Corporate gets customer navigator (can book with special features)
+  if (userInfo?.role === 'corporate') {
+    return <CustomerTabNavigator />;
+  }
+  
+  // Customer gets customer navigator
+  if (userInfo?.role === 'customer') {
+    return <CustomerTabNavigator />;
+  }
+  
+  // Default to customer navigator for any other case
+  return <CustomerTabNavigator />;
 }

@@ -166,6 +166,14 @@ const DashboardScreen = () => {
                 onPress={() => navigation.navigate('AddPropertyTab')}
               />
             )}
+            {userInfo.role === 'corporate' && (
+              <QuickActionButton
+                icon="office-building"
+                label="Corporate"
+                onPress={() => navigation.navigate('CorporateDashboard')}
+                color="#FF5722"
+              />
+            )}
             <QuickActionButton
               icon="clipboard-text"
               label="My Bookings"

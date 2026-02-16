@@ -9,6 +9,7 @@ import {
   Platform,
   RefreshControl,
   Image,
+  ScrollView,
 } from 'react-native';
 import { useSelector } from 'react-redux';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
@@ -24,8 +25,11 @@ const BookingsScreen = () => {
   const navigation = useNavigation();
   const currentUser = useSelector(state => state.user.userInfo);
   
-  // Use the hook to fetch bookings - properly connected to database
-  const { bookings, loading, error, refetch } = useMyBookings(null);
+  // State for filter tabs
+  const [selectedFilter, setSelectedFilter] = useState('all');
+  
+  // Fetch all bookings (no status filter in hook)
+  const { bookings: allBookings, loading, error, refetch } = useMyBookings(null);
 
   // Refresh when screen comes into focus
   useFocusEffect(
@@ -33,6 +37,34 @@ const BookingsScreen = () => {
       refetch();
     }, [refetch])
   );
+
+  // Filter bookings based on selected tab
+  const filteredBookings = React.useMemo(() => {
+    if (!allBookings) return [];
+    
+    if (selectedFilter === 'all') return allBookings;
+    
+    if (selectedFilter === 'active') {
+      return allBookings.filter(b => ['approved', 'confirmed', 'active'].includes(b.status));
+    }
+    
+    return allBookings.filter(b => b.status === selectedFilter);
+  }, [allBookings, selectedFilter]);
+
+  // Calculate statistics from all bookings
+  const stats = React.useMemo(() => ({
+    all: allBookings?.length || 0,
+    pending: allBookings?.filter(b => b.status === 'pending').length || 0,
+    active: allBookings?.filter(b => ['approved', 'confirmed', 'active'].includes(b.status)).length || 0,
+    completed: allBookings?.filter(b => b.status === 'completed').length || 0,
+  }), [allBookings]);
+
+  const filterTabs = [
+    { id: 'all', label: 'All', count: stats.all, icon: 'view-list' },
+    { id: 'pending', label: 'Pending', count: stats.pending, icon: 'clock-outline' },
+    { id: 'active', label: 'Active', count: stats.active, icon: 'play-circle' },
+    { id: 'completed', label: 'Completed', count: stats.completed, icon: 'check-circle' },
+  ];
 
   const formatCurrency = (amount) => {
     return `${parseFloat(amount).toFixed(2)} ETB`;
@@ -154,9 +186,79 @@ const BookingsScreen = () => {
         </LinearGradient>
       </View>
 
+      {/* Filter Tabs */}
+      <View style={styles.filterContainer}>
+        <ScrollView 
+          horizontal 
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterScrollContent}
+        >
+          {filterTabs.map((tab) => (
+            <TouchableOpacity
+              key={tab.id}
+              style={[
+                styles.filterTab,
+                selectedFilter === tab.id && styles.filterTabActive,
+              ]}
+              onPress={() => setSelectedFilter(tab.id)}
+            >
+              <MaterialCommunityIcons
+                name={tab.icon}
+                size={20}
+                color={selectedFilter === tab.id ? colors.primary : colors.gray}
+              />
+              <Text
+                style={[
+                  styles.filterTabText,
+                  selectedFilter === tab.id && styles.filterTabTextActive,
+                ]}
+              >
+                {tab.label}
+              </Text>
+              <View
+                style={[
+                  styles.filterBadge,
+                  selectedFilter === tab.id && styles.filterBadgeActive,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.filterBadgeText,
+                    selectedFilter === tab.id && styles.filterBadgeTextActive,
+                  ]}
+                >
+                  {tab.count}
+                </Text>
+              </View>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </View>
+
+      {/* Quick Stats Summary - Only show when there are bookings */}
+      {allBookings && allBookings.length > 0 && selectedFilter === 'all' && (
+        <View style={styles.statsContainer}>
+          <View style={styles.statCard}>
+            <MaterialCommunityIcons name="clock-outline" size={24} color="#FFA726" />
+            <Text style={styles.statValue}>{stats.pending}</Text>
+            <Text style={styles.statLabel}>Pending</Text>
+          </View>
+          <View style={styles.statCard}>
+            <MaterialCommunityIcons name="play-circle" size={24} color="#66BB6A" />
+            <Text style={styles.statValue}>{stats.active}</Text>
+            <Text style={styles.statLabel}>Active</Text>
+          </View>
+          <View style={styles.statCard}>
+            <MaterialCommunityIcons name="check-circle" size={24} color="#42A5F5" />
+            <Text style={styles.statValue}>{stats.completed}</Text>
+            <Text style={styles.statLabel}>Completed</Text>
+          </View>
+        </View>
+      )}
+
       {/* Content */}
       <View style={styles.contentContainer}>
-        {loading && !bookings ? (
+        {loading && !allBookings ? (
             <View style={styles.centerContent}>
                 <ActivityIndicator size="large" color="#FF9800" />
                 <Text style={styles.loadingText}>Loading your rentals...</Text>
@@ -167,18 +269,22 @@ const BookingsScreen = () => {
                 <Text style={styles.errorText}>Could not load bookings</Text>
                 <CustomButton title="Retry" onPress={refetch} variant="text" />
             </View>
-        ) : (!bookings || bookings.length === 0) ? (
+        ) : (!filteredBookings || filteredBookings.length === 0) ? (
             <View style={styles.emptyState}>
                 <View style={styles.emptyIconContainer}>
                      <MaterialCommunityIcons name="calendar-blank" size={64} color="#CCC" />
                 </View>
-                <Text style={styles.emptyText}>No Bookings Found</Text>
-                <Text style={styles.emptySubtext}>
-                    {currentUser.role === 'vendor' 
-                        ? "You haven't received any rental requests yet." 
-                        : "You haven't rented any equipment yet."}
+                <Text style={styles.emptyText}>
+                  {selectedFilter === 'all' ? 'No Bookings Found' : `No ${selectedFilter.charAt(0).toUpperCase() + selectedFilter.slice(1)} Bookings`}
                 </Text>
-                 {currentUser.role !== 'vendor' && (
+                <Text style={styles.emptySubtext}>
+                    {selectedFilter === 'all' 
+                      ? (currentUser.role === 'vendor' 
+                          ? "You haven't received any rental requests yet." 
+                          : "You haven't rented any equipment yet.")
+                      : `You don't have any ${selectedFilter} bookings at the moment.`}
+                </Text>
+                 {currentUser.role !== 'vendor' && selectedFilter === 'all' && (
                     <CustomButton 
                         title="Browse Equipment" 
                         onPress={() => navigation.navigate('Home')}
@@ -188,7 +294,7 @@ const BookingsScreen = () => {
             </View>
         ) : (
             <FlatList
-                data={bookings}
+                data={filteredBookings}
                 renderItem={renderBookingItem}
                 keyExtractor={(item) => item.id.toString()}
                 contentContainerStyle={styles.listContent}
@@ -262,6 +368,85 @@ const styles = StyleSheet.create({
   },
   contentContainer: {
     flex: 1,
+  },
+  filterContainer: {
+    backgroundColor: 'white',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F0F0F0',
+  },
+  filterScrollContent: {
+    paddingHorizontal: 16,
+    gap: 8,
+  },
+  filterTab: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: '#F5F5F5',
+    marginRight: 8,
+    gap: 6,
+  },
+  filterTabActive: {
+    backgroundColor: '#FFF8E0',
+    borderWidth: 1,
+    borderColor: colors.primary,
+  },
+  filterTabText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.gray,
+  },
+  filterTabTextActive: {
+    color: colors.primary,
+  },
+  filterBadge: {
+    backgroundColor: '#E0E0E0',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 10,
+    minWidth: 24,
+    alignItems: 'center',
+  },
+  filterBadgeActive: {
+    backgroundColor: colors.primary,
+  },
+  filterBadgeText: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: '#666',
+  },
+  filterBadgeTextActive: {
+    color: 'white',
+  },
+  statsContainer: {
+    flexDirection: 'row',
+    backgroundColor: 'white',
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    gap: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F0F0F0',
+  },
+  statCard: {
+    flex: 1,
+    alignItems: 'center',
+    padding: 12,
+    backgroundColor: '#F9F9F9',
+    borderRadius: 12,
+    gap: 4,
+  },
+  statValue: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#333',
+  },
+  statLabel: {
+    fontSize: 12,
+    color: '#666',
+    fontWeight: '500',
   },
   listContent: {
     padding: 16,

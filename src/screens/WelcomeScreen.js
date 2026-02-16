@@ -20,7 +20,7 @@ const WelcomeScreen = ({ navigation }) => {
   };
 
   const handleSignUp = () => {
-    navigation.navigate('Login'); // Update when you have separate SignUp screen
+    navigation.navigate('Register');
   };
 
   const handleGuest = () => {

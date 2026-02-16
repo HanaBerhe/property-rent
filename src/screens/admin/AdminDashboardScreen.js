@@ -79,12 +79,11 @@ const AdminDashboardScreen = () => {
     },
     {
       id: 'equipment',
-      title: 'Equipment Management',
-      description: `${stats.totalEquipment} total equipment`,
+      title: 'Equipment Verification',
+      description: `${stats.pendingVerification} pending verification`,
       icon: 'clipboard-check',
       color: '#FF9800',
-      tab: 'PropertiesTab',
-      screen: 'Properties',
+      screen: 'EquipmentVerification',
     },
     {
       id: 'disputes',
@@ -93,6 +92,14 @@ const AdminDashboardScreen = () => {
       icon: 'alert-circle',
       color: '#F44336',
       screen: 'AdminDisputes', // This is in AdminDashboardStack
+    },
+    {
+      id: 'categories',
+      title: 'Categories & Pricing',
+      description: 'Manage pricing rules',
+      icon: 'tag-multiple',
+      color: '#673AB7',
+      screen: 'CategoryManagement',
     },
     {
       id: 'contracts',
@@ -124,11 +131,18 @@ const AdminDashboardScreen = () => {
     {
       id: 'payments',
       title: 'Payment Oversight',
-      description: `${stats.totalRevenue} ETB total revenue`,
+      description: `Monitor transactions & commissions`,
       icon: 'cash-multiple',
       color: '#8BC34A',
-      tab: 'PaymentsTab',
-      screen: 'PaymentList',
+      screen: 'PaymentOversight',
+    },
+    {
+      id: 'compliance',
+      title: 'Content & Compliance',
+      description: 'Enforce platform policies',
+      icon: 'shield-check',
+      color: '#00BCD4',
+      screen: 'ComplianceControl',
     },
     {
       id: 'reports',
@@ -138,6 +152,14 @@ const AdminDashboardScreen = () => {
       color: '#FF5722',
       tab: 'ReportsTab',
       screen: 'Reports',
+    },
+    {
+      id: 'analytics',
+      title: 'Analytics Dashboard',
+      description: 'Revenue, vendors & corporate',
+      icon: 'chart-line',
+      color: '#00BCD4',
+      screen: 'AnalyticsDashboard',
     },
     {
       id: 'audit',
