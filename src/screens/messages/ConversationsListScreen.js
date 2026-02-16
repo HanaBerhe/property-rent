@@ -10,38 +10,63 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSelector } from 'react-redux';
+import { useFocusEffect } from '@react-navigation/native';
 import { getConversations, getTotalUnreadCount, subscribeToConversations } from '../../api/supabase/messaging.service';
 import { supabase } from '../../api/supabase/client';
 
 const ConversationsListScreen = ({ navigation }) => {
+  const { userInfo } = useSelector(state => state.user);
   const [conversations, setConversations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [totalUnread, setTotalUnread] = useState(0);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  // Refresh conversations when screen comes into focus
+  useFocusEffect(
+    React.useCallback(() => {
+      if (isAuthenticated) {
+        loadConversations();
+        loadUnreadCount();
+      }
+    }, [isAuthenticated])
+  );
 
   useEffect(() => {
-    loadConversations();
-    loadUnreadCount();
-
-    // Subscribe to real-time updates
-    const { data: { user } } = supabase.auth.getUser();
-    let subscription;
-    
-    user.then((userData) => {
-      if (userData.user) {
-        subscription = subscribeToConversations(userData.user.id, () => {
+    // Check authentication first
+    const checkAuth = async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user && userInfo) {
+          setIsAuthenticated(true);
           loadConversations();
           loadUnreadCount();
-        });
-      }
-    });
+          
+          // Subscribe to real-time updates
+          const subscription = subscribeToConversations(user.id, () => {
+            loadConversations();
+            loadUnreadCount();
+          });
 
-    return () => {
-      if (subscription) {
-        supabase.removeChannel(subscription);
+          return () => {
+            if (subscription) {
+              supabase.removeChannel(subscription);
+            }
+          };
+        } else {
+          setIsAuthenticated(false);
+          setLoading(false);
+        }
+      } catch (error) {
+        console.error('Auth check error:', error);
+        setIsAuthenticated(false);
+        setLoading(false);
       }
     };
-  }, []);
+
+    checkAuth();
+  }, [userInfo]);
 
   const loadConversations = async () => {
     const result = await getConversations();
@@ -150,6 +175,30 @@ const ConversationsListScreen = ({ navigation }) => {
     return (
       <View style={styles.centerContainer}>
         <ActivityIndicator size="large" color="#007AFF" />
+      </View>
+    );
+  }
+
+  // Show login prompt for guest users
+  if (!isAuthenticated) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Messages</Text>
+        </View>
+        <View style={styles.emptyContainer}>
+          <Ionicons name="lock-closed-outline" size={64} color="#ccc" />
+          <Text style={styles.emptyText}>Login Required</Text>
+          <Text style={styles.emptySubtext}>
+            Please log in to view and send messages
+          </Text>
+          <TouchableOpacity
+            style={styles.loginButton}
+            onPress={() => navigation.navigate('Login')}
+          >
+            <Text style={styles.loginButtonText}>Go to Login</Text>
+          </TouchableOpacity>
+        </View>
       </View>
     );
   }
@@ -343,6 +392,18 @@ const styles = StyleSheet.create({
     color: '#999',
     marginTop: 8,
     textAlign: 'center',
+  },
+  loginButton: {
+    backgroundColor: '#007AFF',
+    paddingHorizontal: 32,
+    paddingVertical: 12,
+    borderRadius: 8,
+    marginTop: 24,
+  },
+  loginButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
   },
 });
 

@@ -17,9 +17,20 @@ const ProfileScreen = ({ navigation }) => {
   const dispatch = useDispatch();
   const { userInfo } = useSelector(state => state.user);
 
-  const handleLogout = () => {
-    dispatch(clearUser());
-    navigation.navigate('Hero');
+  const handleLogout = async () => {
+    try {
+      // Sign out from Supabase
+      await supabase.auth.signOut();
+      // Clear Redux store
+      dispatch(clearUser());
+      // Navigate to Hero screen
+      navigation.navigate('Hero');
+    } catch (error) {
+      console.error('Logout error:', error);
+      // Still clear Redux and navigate even if Supabase signout fails
+      dispatch(clearUser());
+      navigation.navigate('Hero');
+    }
   };
 
   if (!userInfo) {

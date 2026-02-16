@@ -580,6 +580,8 @@ function CustomerTabNavigator() {
             iconName = 'view-list';
           } else if (route.name === 'ProfileTab') {
             iconName = 'account';
+          } else if (route.name === 'MessagesTab') {
+            iconName = 'message';
           }
           
           return (
@@ -679,6 +681,8 @@ function AdminTabNavigator() {
             iconName = 'tools';
           } else if (route.name === 'NotificationsTab') {
             iconName = 'bell';
+          } else if (route.name === 'MessagesTab') {
+            iconName = 'message';
           } else if (route.name === 'ReportsTab') {
             iconName = 'chart-bar';
           }

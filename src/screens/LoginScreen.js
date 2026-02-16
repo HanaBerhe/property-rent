@@ -224,7 +224,11 @@ const LoginScreen = ({ navigation }) => {
                      </TouchableOpacity>
                   </View>
 
-                  <TouchableOpacity onPress={() => navigation.navigate('MainApp')}>
+                  <TouchableOpacity onPress={() => {
+                    // Clear any existing user session when continuing as guest
+                    dispatch(setUser(null));
+                    navigation.navigate('MainApp');
+                  }}>
                     <Text style={styles.guestLink}>Continue as Guest</Text>
                   </TouchableOpacity>
 
