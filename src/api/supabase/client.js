@@ -30,7 +30,7 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
     storage: AsyncStorage,
     autoRefreshToken: true,
-    persistSession: false, // DEBUG: Disabled persistence to rule out cache issues
+    persistSession: true,
     detectSessionInUrl: false,
   },
 });
