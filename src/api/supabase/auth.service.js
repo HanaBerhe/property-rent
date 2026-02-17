@@ -170,8 +170,19 @@ export const registerUser = async (userData) => {
 export const loginUser = async (emailOrPhone, password) => {
   try {
     console.log('Auth service: Attempting login...');
+
+    // DEBUG: Log credentials details
+    console.log('DEBUG: Login Input Details:', {
+      emailOrPhone: emailOrPhone,
+      emailType: typeof emailOrPhone,
+      emailLength: emailOrPhone ? emailOrPhone.length : 0,
+      passwordLength: password ? password.length : 0,
+      hasWhitespace: /\s/.test(emailOrPhone),
+      encodedEmail: encodeURIComponent(emailOrPhone)
+    });
+
     const { data, error } = await supabase.auth.signInWithPassword({
-      email: emailOrPhone,
+      email: emailOrPhone.trim(), // Ensure trim is applied
       password,
     });
 

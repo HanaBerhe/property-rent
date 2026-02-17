@@ -30,12 +30,12 @@ const LoginScreen = ({ navigation }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [fadeAnim] = useState(new Animated.Value(0));
-  
+
   const [errors, setErrors] = useState({
     email: '',
     password: '',
   });
-  
+
   const dispatch = useDispatch();
 
   useEffect(() => {
@@ -80,9 +80,15 @@ const LoginScreen = ({ navigation }) => {
     if (hasErrors) return;
 
     setIsLoading(true);
-    
+
     try {
-      const result = await AuthService.loginUser(email, password);
+      // Trim email and password to avoid copy-paste whitespace issues
+      const cleanEmail = email.trim();
+      const cleanPassword = password.trim();
+
+      console.log('Login attempt with:', cleanEmail, '(password hidden)');
+
+      const result = await AuthService.loginUser(cleanEmail, cleanPassword);
       if (result.success) {
         const userData = {
           id: result.profile.id,
@@ -108,9 +114,9 @@ const LoginScreen = ({ navigation }) => {
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
-      
-      <ImageBackground 
-        source={require('../assets/bull.jpg')} 
+
+      <ImageBackground
+        source={require('../assets/bull.jpg')}
         style={styles.backgroundImage}
         resizeMode="cover"
         blurRadius={Platform.OS === 'ios' ? 8 : 4}
@@ -121,17 +127,17 @@ const LoginScreen = ({ navigation }) => {
           style={styles.gradient}
         >
           <SafeAreaView style={styles.safeArea}>
-            <KeyboardAvoidingView 
+            <KeyboardAvoidingView
               behavior={Platform.OS === 'ios' ? 'padding' : undefined}
               style={{ flex: 1 }}
             >
-              <ScrollView 
+              <ScrollView
                 contentContainerStyle={styles.scrollContent}
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
               >
                 {/* Back Button */}
-                <TouchableOpacity 
+                <TouchableOpacity
                   style={styles.backButton}
                   onPress={() => navigation.navigate('Hero')}
                 >
@@ -140,13 +146,13 @@ const LoginScreen = ({ navigation }) => {
 
                 {/* Header Content */}
                 <View style={styles.headerContainer}>
-                   <View style={styles.logoAndTitle}>
-                      <MaterialCommunityIcons name="excavator" size={40} color={colors.primary} />
-                      <Text style={styles.brandName}>Ethioz Rent</Text>
-                   </View>
-                   
-                   <Text style={styles.pageTitle}>Welcome Back.</Text>
-                   <Text style={styles.pageSubtitle}>Sign in to continue.</Text>
+                  <View style={styles.logoAndTitle}>
+                    <MaterialCommunityIcons name="excavator" size={40} color={colors.primary} />
+                    <Text style={styles.brandName}>Ethioz Rent</Text>
+                  </View>
+
+                  <Text style={styles.pageTitle}>Welcome Back.</Text>
+                  <Text style={styles.pageSubtitle}>Sign in to continue.</Text>
                 </View>
 
                 {/* Form Container */}
@@ -184,10 +190,10 @@ const LoginScreen = ({ navigation }) => {
                         editable={!isLoading}
                       />
                       <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-                        <MaterialCommunityIcons 
-                          name={showPassword ? "eye-off" : "eye"} 
-                          size={20} 
-                          color={colors.gray} 
+                        <MaterialCommunityIcons
+                          name={showPassword ? "eye-off" : "eye"}
+                          size={20}
+                          color={colors.gray}
                         />
                       </TouchableOpacity>
                     </View>
@@ -212,16 +218,16 @@ const LoginScreen = ({ navigation }) => {
                     ) : (
                       <>
                         <Text style={styles.actionButtonText}>Sign In</Text>
-                        <MaterialCommunityIcons name="arrow-right" size={20} color={colors.black} style={{marginLeft: 8}} />
+                        <MaterialCommunityIcons name="arrow-right" size={20} color={colors.black} style={{ marginLeft: 8 }} />
                       </>
                     )}
                   </TouchableOpacity>
 
                   <View style={styles.footer}>
-                     <Text style={styles.footerText}>Don't have an account?</Text>
-                     <TouchableOpacity onPress={() => navigation.navigate('Register')}>
-                        <Text style={styles.footerLink}>Sign Up</Text>
-                     </TouchableOpacity>
+                    <Text style={styles.footerText}>Don't have an account?</Text>
+                    <TouchableOpacity onPress={() => navigation.navigate('Register')}>
+                      <Text style={styles.footerLink}>Sign Up</Text>
+                    </TouchableOpacity>
                   </View>
 
                   <TouchableOpacity onPress={() => {
