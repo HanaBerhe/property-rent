@@ -1,0 +1,743 @@
+{
+	"info": {
+		"name": "Ethioz Rental Platform API",
+		"description": "Complete API collection for Ethioz Rental Platform - Equipment rental marketplace for Ethiopia",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "supabase_url",
+			"value": "YOUR_SUPABASE_URL",
+			"type": "string"
+		},
+		{
+			"key": "supabase_anon_key",
+			"value": "YOUR_SUPABASE_ANON_KEY",
+			"type": "string"
+		},
+		{
+			"key": "access_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "user_id",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "1. Authentication",
+			"item": [
+				{
+					"name": "Register User",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "apikey",
+								"value": "{{supabase_anon_key}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"customer@example.com\",\n  \"password\": \"password123\",\n  \"options\": {\n    \"data\": {\n      \"full_name\": \"John Doe\",\n      \"role\": \"customer\"\n    }\n  }\n}"
+						},
+						"url": {
+							"raw": "{{supabase_url}}/auth/v1/signup",
+							"host": ["{{supabase_url}}"],
+							"path": ["auth", "v1", "signup"]
+						}
+					}
+				},
+				{
+					"name": "Login User",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const response = pm.response.json();",
+									"if (response.access_token) {",
+									"    pm.collectionVariables.set('access_token', response.access_token);",
+									"    pm.collectionVariables.set('user_id', response.user.id);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "apikey",
+								"value": "{{supabase_anon_key}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"customer@example.com\",\n  \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{supabase_url}}/auth/v1/token?grant_type=password",
+							"host": ["{{supabase_url}}"],
+							"path": ["auth", "v1", "token"],
+							"query": [
+								{
+									"key": "grant_type",
+									"value": "password"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Get Current User",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "apikey",
+								"value": "{{supabase_anon_key}}"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{supabase_url}}/auth/v1/user",
+							"host": ["{{supabase_url}}"],
+							"path": ["auth", "v1", "user"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "2. Equipment",
+			"item": [
+				{
+					"name": "Get All Equipment",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "apikey",
+								"value": "{{supabase_anon_key}}"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{supabase_url}}/rest/v1/equipment?select=*,vendor:profiles!equipment_vendor_id_fkey(full_name,business_name,phone,avatar_url)&is_active=eq.true&verification_status=eq.verified",
+							"host": ["{{supabase_url}}"],
+							"path": ["rest", "v1", "equipment"],
+							"query": [
+								{
+									"key": "select",
+									"value": "*,vendor:profiles!equipment_vendor_id_fkey(full_name,business_name,phone,avatar_url)"
+								},
+								{
+									"key": "is_active",
+									"value": "eq.true"
+								},
+								{
+									"key": "verification_status",
+									"value": "eq.verified"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Get Equipment by ID",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "apikey",
+								"value": "{{supabase_anon_key}}"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{supabase_url}}/rest/v1/equipment?id=eq.EQUIPMENT_ID&select=*,vendor:profiles!equipment_vendor_id_fkey(*)",
+							"host": ["{{supabase_url}}"],
+							"path": ["rest", "v1", "equipment"],
+							"query": [
+								{
+									"key": "id",
+									"value": "eq.EQUIPMENT_ID"
+								},
+								{
+									"key": "select",
+									"value": "*,vendor:profiles!equipment_vendor_id_fkey(*)"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Create Equipment",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "apikey",
+								"value": "{{supabase_anon_key}}"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Prefer",
+								"value": "return=representation"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"vendor_id\": \"{{user_id}}\",\n  \"title\": \"Toyota Land Cruiser 2020\",\n  \"description\": \"Well maintained 4x4 vehicle, perfect for field work\",\n  \"category\": \"car\",\n  \"subcategory\": \"SUV\",\n  \"brand\": \"Toyota\",\n  \"model\": \"Land Cruiser\",\n  \"year\": 2020,\n  \"condition\": \"excellent\",\n  \"price_per_day\": 5000,\n  \"price_per_week\": 30000,\n  \"price_per_month\": 100000,\n  \"security_deposit\": 20000,\n  \"with_driver\": true,\n  \"driver_cost_per_day\": 500,\n  \"city\": \"Addis Ababa\",\n  \"region\": \"Addis Ababa\",\n  \"address\": \"Bole, near Edna Mall\",\n  \"latitude\": 9.0320,\n  \"longitude\": 38.7469,\n  \"images\": [\"https://example.com/image1.jpg\"],\n  \"is_available\": true\n}"
+						},
+						"url": {
+							"raw": "{{supabase_url}}/rest/v1/equipment",
+							"host": ["{{supabase_url}}"],
+							"path": ["rest", "v1", "equipment"]
+						}
+					}
+				},
+				{
+					"name": "Search Equipment by City",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "apikey",
+								"value": "{{supabase_anon_key}}"
+							}
+						],
+						"url": {
+							"raw": "{{supabase_url}}/rest/v1/equipment?city=eq.Addis Ababa&is_available=eq.true&select=*",
+							"host": ["{{supabase_url}}"],
+							"path": ["rest", "v1", "equipment"],
+							"query": [
+								{
+									"key": "city",
+									"value": "eq.Addis Ababa"
+								},
+								{
+									"key": "is_available",
+									"value": "eq.true"
+								},
+								{
+									"key": "select",
+									"value": "*"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Filter Equipment by Price Range",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "apikey",
+								"value": "{{supabase_anon_key}}"
+							}
+						],
+						"url": {
+							"raw": "{{supabase_url}}/rest/v1/equipment?price_per_day=gte.1000&price_per_day=lte.10000&select=*",
+							"host": ["{{supabase_url}}"],
+							"path": ["rest", "v1", "equipment"],
+							"query": [
+								{
+									"key": "price_per_day",
+									"value": "gte.1000"
+								},
+								{
+									"key": "price_per_day",
+									"value": "lte.10000"
+								},
+								{
+									"key": "select",
+									"value": "*"
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "3. Bookings",
+			"item": [
+				{
+					"name": "Create Booking",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "apikey",
+								"value": "{{supabase_anon_key}}"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Prefer",
+								"value": "return=representation"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"customer_id\": \"{{user_id}}\",\n  \"vendor_id\": \"VENDOR_ID\",\n  \"equipment_id\": \"EQUIPMENT_ID\",\n  \"start_date\": \"2024-03-01\",\n  \"end_date\": \"2024-03-05\",\n  \"total_days\": 4,\n  \"price_per_day\": 5000,\n  \"subtotal\": 20000,\n  \"driver_cost\": 2000,\n  \"security_deposit\": 20000,\n  \"total_amount\": 42000,\n  \"with_driver\": true,\n  \"customer_notes\": \"Need early morning pickup\",\n  \"status\": \"pending\"\n}"
+						},
+						"url": {
+							"raw": "{{supabase_url}}/rest/v1/bookings",
+							"host": ["{{supabase_url}}"],
+							"path": ["rest", "v1", "bookings"]
+						}
+					}
+				},
+				{
+					"name": "Get My Bookings",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "apikey",
+								"value": "{{supabase_anon_key}}"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{supabase_url}}/rest/v1/bookings?customer_id=eq.{{user_id}}&select=*,equipment(*),vendor:profiles!bookings_vendor_id_fkey(full_name,business_name,phone)",
+							"host": ["{{supabase_url}}"],
+							"path": ["rest", "v1", "bookings"],
+							"query": [
+								{
+									"key": "customer_id",
+									"value": "eq.{{user_id}}"
+								},
+								{
+									"key": "select",
+									"value": "*,equipment(*),vendor:profiles!bookings_vendor_id_fkey(full_name,business_name,phone)"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Approve Booking (Vendor)",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "apikey",
+								"value": "{{supabase_anon_key}}"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Prefer",
+								"value": "return=representation"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"status\": \"approved\",\n  \"approved_at\": \"2024-02-04T10:00:00Z\",\n  \"vendor_notes\": \"Approved. Will contact you soon.\"\n}"
+						},
+						"url": {
+							"raw": "{{supabase_url}}/rest/v1/bookings?id=eq.BOOKING_ID",
+							"host": ["{{supabase_url}}"],
+							"path": ["rest", "v1", "bookings"],
+							"query": [
+								{
+									"key": "id",
+									"value": "eq.BOOKING_ID"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Check Availability",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "apikey",
+								"value": "{{supabase_anon_key}}"
+							}
+						],
+						"url": {
+							"raw": "{{supabase_url}}/rest/v1/bookings?equipment_id=eq.EQUIPMENT_ID&status=in.(pending,approved,active)&select=id,start_date,end_date",
+							"host": ["{{supabase_url}}"],
+							"path": ["rest", "v1", "bookings"],
+							"query": [
+								{
+									"key": "equipment_id",
+									"value": "eq.EQUIPMENT_ID"
+								},
+								{
+									"key": "status",
+									"value": "in.(pending,approved,active)"
+								},
+								{
+									"key": "select",
+									"value": "id,start_date,end_date"
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "4. Payments",
+			"item": [
+				{
+					"name": "Create Payment",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "apikey",
+								"value": "{{supabase_anon_key}}"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Prefer",
+								"value": "return=representation"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"booking_id\": \"BOOKING_ID\",\n  \"payer_id\": \"{{user_id}}\",\n  \"receiver_id\": \"VENDOR_ID\",\n  \"amount\": 42000,\n  \"payment_method\": \"bank_transfer\",\n  \"reference_number\": \"REF123456\",\n  \"notes\": \"Payment for booking #123\",\n  \"status\": \"pending\"\n}"
+						},
+						"url": {
+							"raw": "{{supabase_url}}/rest/v1/payments",
+							"host": ["{{supabase_url}}"],
+							"path": ["rest", "v1", "payments"]
+						}
+					}
+				},
+				{
+					"name": "Get My Payments",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "apikey",
+								"value": "{{supabase_anon_key}}"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{supabase_url}}/rest/v1/payments?or=(payer_id.eq.{{user_id}},receiver_id.eq.{{user_id}})&select=*,booking:bookings(id,equipment_id)",
+							"host": ["{{supabase_url}}"],
+							"path": ["rest", "v1", "payments"],
+							"query": [
+								{
+									"key": "or",
+									"value": "(payer_id.eq.{{user_id}},receiver_id.eq.{{user_id}})"
+								},
+								{
+									"key": "select",
+									"value": "*,booking:bookings(id,equipment_id)"
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "5. Reviews",
+			"item": [
+				{
+					"name": "Create Review",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "apikey",
+								"value": "{{supabase_anon_key}}"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Prefer",
+								"value": "return=representation"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"booking_id\": \"BOOKING_ID\",\n  \"reviewer_id\": \"{{user_id}}\",\n  \"reviewee_id\": \"VENDOR_ID\",\n  \"equipment_id\": \"EQUIPMENT_ID\",\n  \"rating\": 5,\n  \"review_text\": \"Excellent service! The equipment was in great condition.\",\n  \"communication_rating\": 5,\n  \"condition_rating\": 5,\n  \"value_rating\": 5\n}"
+						},
+						"url": {
+							"raw": "{{supabase_url}}/rest/v1/reviews",
+							"host": ["{{supabase_url}}"],
+							"path": ["rest", "v1", "reviews"]
+						}
+					}
+				},
+				{
+					"name": "Get Equipment Reviews",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "apikey",
+								"value": "{{supabase_anon_key}}"
+							}
+						],
+						"url": {
+							"raw": "{{supabase_url}}/rest/v1/reviews?equipment_id=eq.EQUIPMENT_ID&is_visible=eq.true&select=*,reviewer:profiles!reviews_reviewer_id_fkey(full_name,avatar_url)",
+							"host": ["{{supabase_url}}"],
+							"path": ["rest", "v1", "reviews"],
+							"query": [
+								{
+									"key": "equipment_id",
+									"value": "eq.EQUIPMENT_ID"
+								},
+								{
+									"key": "is_visible",
+									"value": "eq.true"
+								},
+								{
+									"key": "select",
+									"value": "*,reviewer:profiles!reviews_reviewer_id_fkey(full_name,avatar_url)"
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "6. Notifications",
+			"item": [
+				{
+					"name": "Get My Notifications",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "apikey",
+								"value": "{{supabase_anon_key}}"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{supabase_url}}/rest/v1/notifications?user_id=eq.{{user_id}}&order=created_at.desc",
+							"host": ["{{supabase_url}}"],
+							"path": ["rest", "v1", "notifications"],
+							"query": [
+								{
+									"key": "user_id",
+									"value": "eq.{{user_id}}"
+								},
+								{
+									"key": "order",
+									"value": "created_at.desc"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Mark Notification as Read",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "apikey",
+								"value": "{{supabase_anon_key}}"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"is_read\": true,\n  \"read_at\": \"2024-02-04T10:00:00Z\"\n}"
+						},
+						"url": {
+							"raw": "{{supabase_url}}/rest/v1/notifications?id=eq.NOTIFICATION_ID",
+							"host": ["{{supabase_url}}"],
+							"path": ["rest", "v1", "notifications"],
+							"query": [
+								{
+									"key": "id",
+									"value": "eq.NOTIFICATION_ID"
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "7. Admin",
+			"item": [
+				{
+					"name": "Get All Users",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "apikey",
+								"value": "{{supabase_anon_key}}"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{supabase_url}}/rest/v1/profiles?select=*&order=created_at.desc",
+							"host": ["{{supabase_url}}"],
+							"path": ["rest", "v1", "profiles"],
+							"query": [
+								{
+									"key": "select",
+									"value": "*"
+								},
+								{
+									"key": "order",
+									"value": "created_at.desc"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Verify User",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "apikey",
+								"value": "{{supabase_anon_key}}"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"verification_status\": \"verified\",\n  \"verified_at\": \"2024-02-04T10:00:00Z\",\n  \"verified_by\": \"{{user_id}}\"\n}"
+						},
+						"url": {
+							"raw": "{{supabase_url}}/rest/v1/profiles?id=eq.USER_ID",
+							"host": ["{{supabase_url}}"],
+							"path": ["rest", "v1", "profiles"],
+							"query": [
+								{
+									"key": "id",
+									"value": "eq.USER_ID"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Get Pending Equipment",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "apikey",
+								"value": "{{supabase_anon_key}}"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{supabase_url}}/rest/v1/equipment?verification_status=eq.pending&select=*,vendor:profiles!equipment_vendor_id_fkey(full_name,business_name,phone)",
+							"host": ["{{supabase_url}}"],
+							"path": ["rest", "v1", "equipment"],
+							"query": [
+								{
+									"key": "verification_status",
+									"value": "eq.pending"
+								},
+								{
+									"key": "select",
+									"value": "*,vendor:profiles!equipment_vendor_id_fkey(full_name,business_name,phone)"
+								}
+							]
+						}
+					}
+				}
+			]
+		}
+	]
+}
