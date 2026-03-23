@@ -122,13 +122,16 @@ const LoginScreen = ({ navigation }) => {
         >
           <SafeAreaView style={styles.safeArea}>
             <KeyboardAvoidingView 
-              behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+              behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
               style={{ flex: 1 }}
+              keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
             >
               <ScrollView 
                 contentContainerStyle={styles.scrollContent}
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
+                bounces={true}
+                scrollEnabled={true}
               >
                 {/* Back Button */}
                 <TouchableOpacity 
@@ -271,6 +274,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: 24,
     paddingBottom: 40,
+    minHeight: '100%',
   },
   backButton: {
     width: 40,

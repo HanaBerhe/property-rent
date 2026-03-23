@@ -307,8 +307,14 @@ const RegisterScreenNew = ({ navigation }) => {
     <View style={styles.container}>
       <ImageBackground source={require('../assets/bull.jpg')} style={styles.backgroundImage} resizeMode="cover" blurRadius={Platform.OS === 'ios' ? 8 : 4}>
         <LinearGradient colors={['rgba(0,0,0,0.6)', 'rgba(0,0,0,0.8)', colors.black]} locations={[0, 0.4, 0.9]} style={styles.gradient}>
-          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-            <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }} keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}>
+            <ScrollView 
+              contentContainerStyle={styles.scrollContent} 
+              keyboardShouldPersistTaps="handled" 
+              showsVerticalScrollIndicator={false}
+              bounces={true}
+              scrollEnabled={true}
+            >
               <TouchableOpacity style={styles.backButton} onPress={() => step === 1 ? navigation.goBack() : setStep(step - 1)}>
                 <MaterialCommunityIcons name="arrow-left" size={28} color={colors.white} />
               </TouchableOpacity>
@@ -362,7 +368,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.black },
   backgroundImage: { flex: 1, width: '100%', height: '100%' },
   gradient: { flex: 1, width: '100%' },
-  scrollContent: { flexGrow: 1, paddingHorizontal: 24, paddingBottom: 40 },
+  scrollContent: { flexGrow: 1, paddingHorizontal: 24, paddingBottom: 40, minHeight: '100%' },
   backButton: { width: 40, height: 40, justifyContent: 'center', marginBottom: 20, marginTop: Platform.OS === 'ios' ? 50 : 40 },
   headerContainer: { marginBottom: 32 },
   logoAndTitle: { flexDirection: 'row', alignItems: 'center', marginBottom: 24 },

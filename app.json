@@ -4,11 +4,11 @@
     "slug": "ethioz-rent-app",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./src/assets/icon.svg",
+    "icon": "./src/assets/icon.png",
     "userInterfaceStyle": "light",
     "sdkVersion": "54.0.0",
     "splash": {
-      "image": "./src/assets/splash.svg",
+      "image": "./src/assets/splash.png",
       "resizeMode": "contain",
       "backgroundColor": "#9b59b6"
     },
@@ -20,7 +20,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./src/assets/icon.svg",
+        "foregroundImage": "./src/assets/icon.png",
         "backgroundColor": "#9b59b6"
       }
     },
