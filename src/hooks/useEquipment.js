@@ -5,7 +5,9 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
-import { getEquipment, getEquipmentById } from '../api';
+import { EquipmentService } from '../api';
+
+const { getEquipment, getEquipmentById, getVendorEquipment } = EquipmentService;
 
 /**
  * Hook to fetch equipment list with filters
@@ -20,6 +22,9 @@ export const useEquipmentList = (filters = {}, options = {}) => {
 
   const { enabled = true, refetchInterval } = options;
 
+  // Stringify filters to avoid infinite loops from object reference changes
+  const filtersString = JSON.stringify(filters);
+
   const fetchData = useCallback(async () => {
     if (!enabled) return;
 
@@ -27,7 +32,8 @@ export const useEquipmentList = (filters = {}, options = {}) => {
       setLoading(true);
       setError(null);
       
-      const result = await getEquipment(filters);
+      const parsedFilters = JSON.parse(filtersString);
+      const result = await getEquipment(parsedFilters);
       
       if (result.success) {
         setData(result.equipment);
@@ -39,7 +45,7 @@ export const useEquipmentList = (filters = {}, options = {}) => {
     } finally {
       setLoading(false);
     }
-  }, [filters, enabled]);
+  }, [filtersString, enabled]);
 
   const refetch = useCallback(async () => {
     setRefetching(true);
@@ -159,4 +165,53 @@ export const useEquipmentCategories = () => {
   }, []);
 
   return { categories, loading, error };
+};
+
+/**
+ * Hook to fetch vendor's own equipment
+ * @param {string} vendorId - Vendor ID (UUID)
+ */
+export const useVendorEquipment = (vendorId) => {
+  const [data, setData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const fetchData = useCallback(async () => {
+    if (!vendorId) {
+      setLoading(false);
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError(null);
+      
+      const result = await getVendorEquipment(vendorId);
+      
+      if (result.success) {
+        setData(result.equipment);
+      } else {
+        setError(result.error);
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [vendorId]);
+
+  const refetch = useCallback(async () => {
+    await fetchData();
+  }, [fetchData]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  return {
+    data,
+    loading,
+    error,
+    refetch,
+  };
 };

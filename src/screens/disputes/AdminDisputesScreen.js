@@ -1,222 +1,214 @@
-import React, { useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
-  TouchableOpacity,
   FlatList,
+  TouchableOpacity,
+  ActivityIndicator,
+  Platform,
+  RefreshControl,
 } from 'react-native';
-import { useSelector, useDispatch } from 'react-redux';
-import { useNavigation } from '@react-navigation/native';
-import { IconButton } from 'react-native-paper';
-import colors from '../../themes/colors';
-import { fetchDisputes } from '../../store/slices/disputesSlice';
-import AdminProtectedRoute from '../../components/admin/AdminProtectedRoute';
+import { useSelector } from 'react-redux';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { colors } from '../../themes';
+import { getAllDisputes } from '../../api/supabase/dispute.service';
 
 const AdminDisputesScreen = () => {
   const navigation = useNavigation();
-  const dispatch = useDispatch();
-  const { disputes, loading, error } = useSelector(state => state.disputes);
   const { userInfo } = useSelector(state => state.user);
+  
+  const [disputes, setDisputes] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
-  useEffect(() => {
-    // Fetch disputes when component mounts
-    dispatch(fetchDisputes());
-  }, [dispatch]);
+  const loadDisputes = useCallback(async () => {
+    try {
+      setLoading(true);
 
-  // Filter escalated disputes for admin view
-  const escalatedDisputes = disputes.filter(dispute => dispute.status === 'escalated');
+      const result = await getAllDisputes();
+
+      if (result.success) {
+        setDisputes(result.disputes || []);
+      } else {
+        console.error('Failed to load disputes:', result.error);
+        setDisputes([]);
+      }
+    } catch (error) {
+      console.error('Load disputes error:', error);
+      setDisputes([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadDisputes();
+    }, [loadDisputes])
+  );
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await loadDisputes();
+    setRefreshing(false);
+  };
+
+  const getStatusColor = (status) => {
+    const colors = { open: '#2196F3', in_progress: '#FF9800', resolved: '#4CAF50' };
+    return colors[status] || '#9E9E9E';
+  };
 
   const renderDisputeItem = ({ item }) => (
-    <TouchableOpacity 
+    <TouchableOpacity
       style={styles.disputeCard}
       onPress={() => navigation.navigate('DisputeDetails', { disputeId: item.id })}
     >
       <View style={styles.disputeHeader}>
-        <Text style={styles.disputeSubject} numberOfLines={1}>{item.subject}</Text>
-        <Text style={[styles.disputeStatus, getStatusStyle(item.status)]}>
-          {item.status}
-        </Text>
+        <View style={[styles.statusDot, { backgroundColor: getStatusColor(item.status) }]} />
+        <View style={styles.disputeInfo}>
+          <Text style={styles.disputeTitle} numberOfLines={1}>{item.title}</Text>
+          <Text style={styles.disputeCategory}>{item.category || 'General'}</Text>
+        </View>
+        <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) }]}>
+          <Text style={styles.statusText}>{item.status.toUpperCase()}</Text>
+        </View>
       </View>
-      
-      <View style={styles.disputeDetails}>
-        <Text style={styles.detailText}>
-          <Text style={styles.detailLabel}>Reporter:</Text> {item.reporter} ({item.reporterRole})
+      <Text style={styles.disputeDescription} numberOfLines={2}>{item.description}</Text>
+      <View style={styles.disputeFooter}>
+        <Text style={styles.footerText}>
+          {item.raised_by_profile?.full_name} vs {item.against_user_profile?.full_name}
         </Text>
-        <Text style={styles.detailText}>
-          <Text style={styles.detailLabel}>Contract:</Text> #{item.contractId}
-        </Text>
-        <Text style={styles.detailText}>
-          <Text style={styles.detailLabel}>Created:</Text> {formatDate(item.createdAt)}
+        <Text style={styles.footerDate}>
+          {new Date(item.created_at).toLocaleDateString()}
         </Text>
       </View>
     </TouchableOpacity>
   );
 
-  const getStatusStyle = (status) => {
-    switch (status) {
-      case 'open':
-        return styles.statusOpen;
-      case 'in_progress':
-        return styles.statusInProgress;
-      case 'resolved':
-        return styles.statusResolved;
-      case 'escalated':
-        return styles.statusEscalated;
-      default:
-        return styles.statusDefault;
-    }
-  };
-
-  const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString();
-  };
+  if (userInfo?.role !== 'admin') {
+    return (
+      <View style={styles.centerContainer}>
+        <MaterialCommunityIcons name="shield-lock" size={64} color="#CCC" />
+        <Text style={styles.errorText}>Admin access required</Text>
+      </View>
+    );
+  }
 
   return (
-    <AdminProtectedRoute>
-      <ScrollView style={styles.container}>
-        {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>Admin Disputes</Text>
-        </View>
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <LinearGradient colors={['#263238', '#37474F']} style={styles.headerGradient}>
+          <View style={styles.headerContent}>
+            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+              <MaterialCommunityIcons name="arrow-left" size={24} color="white" />
+            </TouchableOpacity>
+            <Text style={styles.headerTitle}>Admin Disputes</Text>
+            <View style={{ width: 40 }} />
+          </View>
+        </LinearGradient>
+      </View>
 
-        {/* Disputes List */}
-        {loading ? (
-          <View style={styles.loadingContainer}>
-            <Text>Loading disputes...</Text>
-          </View>
-        ) : error ? (
-          <View style={styles.errorContainer}>
-            <Text>Error loading disputes: {error}</Text>
-          </View>
-        ) : (
-          <FlatList
-            data={escalatedDisputes}
-            renderItem={renderDisputeItem}
-            keyExtractor={(item) => item.id.toString()}
-            contentContainerStyle={styles.listContainer}
-            ListEmptyComponent={
-              <View style={styles.emptyContainer}>
-                <Text style={styles.emptyText}>No escalated disputes found.</Text>
-              </View>
-            }
-          />
-        )}
-      </ScrollView>
-    </AdminProtectedRoute>
+      <View style={styles.statsBanner}>
+        <View style={styles.statItem}>
+          <Text style={styles.statValue}>{disputes.length}</Text>
+          <Text style={styles.statLabel}>Total</Text>
+        </View>
+        <View style={styles.statDivider} />
+        <View style={styles.statItem}>
+          <Text style={styles.statValue}>
+            {disputes.filter(d => d.status === 'open' || d.status === 'in_progress').length}
+          </Text>
+          <Text style={styles.statLabel}>Active</Text>
+        </View>
+        <View style={styles.statDivider} />
+        <View style={styles.statItem}>
+          <Text style={styles.statValue}>
+            {disputes.filter(d => d.status === 'resolved').length}
+          </Text>
+          <Text style={styles.statLabel}>Resolved</Text>
+        </View>
+      </View>
+
+      {loading && !refreshing ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#FF9800" />
+          <Text style={styles.loadingText}>Loading disputes...</Text>
+        </View>
+      ) : (
+        <FlatList
+          data={disputes}
+          renderItem={renderDisputeItem}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.listContainer}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#FF9800']} />
+          }
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <MaterialCommunityIcons name="gavel" size={64} color="#CCC" />
+              <Text style={styles.emptyText}>No disputes found</Text>
+            </View>
+          }
+        />
+      )}
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
+  container: { flex: 1, backgroundColor: '#F5F5F5' },
+  centerContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 40 },
+  errorText: { fontSize: 16, color: colors.gray, marginTop: 16 },
   header: {
+    height: Platform.OS === 'ios' ? 100 : 80,
+    ...Platform.select({
+      ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1 },
+      android: { elevation: 4 },
+    }),
+  },
+  headerGradient: { flex: 1, justifyContent: 'flex-end', paddingBottom: 10 },
+  headerContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10 },
+  headerTitle: { fontSize: 20, fontWeight: 'bold', color: 'white' },
+  backButton: { width: 40, height: 40, justifyContent: 'center', alignItems: 'center' },
+  statsBanner: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 20,
-    backgroundColor: colors.primary,
+    backgroundColor: 'white',
+    marginHorizontal: 16,
+    marginVertical: 16,
+    borderRadius: 12,
+    padding: 16,
+    elevation: 2,
   },
-  headerTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: colors.white,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  errorContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  listContainer: {
-    padding: 20,
-  },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 40,
-  },
-  emptyText: {
-    fontSize: 16,
-    color: colors.textSecondary,
-    textAlign: 'center',
-  },
+  statItem: { flex: 1, alignItems: 'center' },
+  statValue: { fontSize: 24, fontWeight: 'bold', color: '#333' },
+  statLabel: { fontSize: 12, color: colors.gray, marginTop: 4 },
+  statDivider: { width: 1, backgroundColor: '#E0E0E0', marginHorizontal: 8 },
+  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  loadingText: { marginTop: 12, fontSize: 14, color: colors.gray },
+  emptyContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 40 },
+  emptyText: { fontSize: 18, fontWeight: '600', color: '#333', marginTop: 16 },
+  listContainer: { padding: 16 },
   disputeCard: {
-    backgroundColor: colors.white,
-    borderRadius: 10,
-    padding: 15,
-    marginBottom: 15,
-    elevation: 3,
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 5,
+    backgroundColor: 'white',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+    elevation: 2,
   },
-  disputeHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  disputeSubject: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: colors.text,
-    flex: 1,
-    marginRight: 10,
-  },
-  disputeStatus: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 15,
-    overflow: 'hidden',
-  },
-  statusOpen: {
-    backgroundColor: '#74B9FF',
-    color: colors.white,
-  },
-  statusInProgress: {
-    backgroundColor: '#0984E3',
-    color: colors.white,
-  },
-  statusResolved: {
-    backgroundColor: '#00B894',
-    color: colors.white,
-  },
-  statusEscalated: {
-    backgroundColor: '#E17055',
-    color: colors.white,
-  },
-  statusDefault: {
-    backgroundColor: '#DDDDDD',
-    color: '#666666',
-  },
-  disputeDetails: {
-    borderTopWidth: 1,
-    borderTopColor: '#EEEEEE',
-    paddingTop: 10,
-  },
-  detailText: {
-    fontSize: 14,
-    color: colors.textSecondary,
-    marginBottom: 5,
-  },
-  detailLabel: {
-    fontWeight: 'bold',
-    color: colors.text,
-  },
+  disputeHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
+  statusDot: { width: 12, height: 12, borderRadius: 6, marginRight: 12 },
+  disputeInfo: { flex: 1 },
+  disputeTitle: { fontSize: 16, fontWeight: '700', color: '#333' },
+  disputeCategory: { fontSize: 12, color: colors.gray },
+  statusBadge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12 },
+  statusText: { fontSize: 10, fontWeight: 'bold', color: 'white' },
+  disputeDescription: { fontSize: 14, color: '#666', marginBottom: 12 },
+  disputeFooter: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 12, borderTopWidth: 1, borderTopColor: '#F0F0F0' },
+  footerText: { fontSize: 13, color: colors.gray },
+  footerDate: { fontSize: 13, color: colors.gray },
 });
 
 export default AdminDisputesScreen;

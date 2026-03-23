@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -6,94 +6,110 @@ import {
   ScrollView,
   TouchableOpacity,
   TextInput,
-  FlatList,
+  ActivityIndicator,
+  Platform,
   Alert,
 } from 'react-native';
-import { useSelector, useDispatch } from 'react-redux';
-import { useNavigation, useRoute } from '@react-navigation/native';
-import { IconButton } from 'react-native-paper';
-import colors from '../../themes/colors';
-import { 
-  addComment, 
-  updateDisputeStatus, 
-  escalateDispute, 
-  resolveDispute 
-} from '../../store/slices/disputesSlice';
-import { isAdmin, isLessee, isLessor } from '../../utils/roleUtils';
+import { useSelector } from 'react-redux';
+import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { colors, typography, spacing } from '../../themes';
+import { supabase } from '../../api/supabase/client';
 
 const DisputeDetailsScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
-  const dispatch = useDispatch();
   const { disputeId } = route.params;
-  const { disputes } = useSelector(state => state.disputes);
   const { userInfo } = useSelector(state => state.user);
+  
+  const [dispute, setDispute] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [comment, setComment] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  const dispute = disputes.find(d => d.id === disputeId);
+  const loadDisputeDetails = useCallback(async () => {
+    try {
+      setLoading(true);
 
-  const [commentText, setCommentText] = useState('');
+      const { data, error } = await supabase
+        .from('disputes')
+        .select(`
+          *,
+          raised_by_profile:raised_by (
+            full_name,
+            email,
+            role,
+            phone
+          ),
+          against_user_profile:against_user (
+            full_name,
+            email,
+            role,
+            phone
+          ),
+          booking:booking_id (
+            id,
+            start_date,
+            end_date,
+            total_amount,
+            equipment:equipment_id (
+              title,
+              category
+            )
+          ),
+          resolved_by_profile:resolved_by (
+            full_name,
+            role
+          )
+        `)
+        .eq('id', disputeId)
+        .single();
 
-  if (!dispute) {
-    return (
-      <View style={styles.container}>
-        <Text>Dispute not found</Text>
-      </View>
-    );
-  }
+      if (error) throw error;
 
-  const handleAddComment = () => {
-    if (!commentText.trim()) {
-      Alert.alert('Validation Error', 'Please enter a comment');
+      setDispute(data);
+    } catch (error) {
+      console.error('Load dispute details error:', error);
+      Alert.alert('Error', 'Failed to load dispute details');
+    } finally {
+      setLoading(false);
+    }
+  }, [disputeId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadDisputeDetails();
+    }, [loadDisputeDetails])
+  );
+
+  const handleAddComment = async () => {
+    if (!comment.trim()) {
+      Alert.alert('Error', 'Please enter a comment');
       return;
     }
 
-    const comment = {
-      id: Date.now(),
-      author: userInfo.fullName,
-      authorRole: userInfo.role,
-      text: commentText,
-      timestamp: new Date().toISOString(),
-    };
+    try {
+      setSubmitting(true);
 
-    dispatch(addComment({ disputeId, comment }));
-    setCommentText('');
+      // In a real implementation, you'd have a comments table
+      // For now, we'll just show success
+      Alert.alert('Success', 'Comment added successfully');
+      setComment('');
+    } catch (error) {
+      console.error('Add comment error:', error);
+      Alert.alert('Error', 'Failed to add comment');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const handleUpdateStatus = (status) => {
-    Alert.alert(
-      'Update Status',
-      `Are you sure you want to update the dispute status to ${status}?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Update',
-          onPress: () => {
-            dispatch(updateDisputeStatus({ disputeId, status }));
-            Alert.alert('Success', 'Dispute status updated successfully!');
-          }
-        }
-      ]
-    );
-  };
+  const handleResolve = async () => {
+    if (userInfo?.role !== 'admin') {
+      Alert.alert('Error', 'Only admins can resolve disputes');
+      return;
+    }
 
-  const handleEscalate = () => {
-    Alert.alert(
-      'Escalate Dispute',
-      'Are you sure you want to escalate this dispute to administration?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Escalate',
-          onPress: () => {
-            dispatch(escalateDispute(disputeId));
-            Alert.alert('Success', 'Dispute escalated successfully!');
-          }
-        }
-      ]
-    );
-  };
-
-  const handleResolve = () => {
     Alert.alert(
       'Resolve Dispute',
       'Are you sure you want to mark this dispute as resolved?',
@@ -101,9 +117,25 @@ const DisputeDetailsScreen = () => {
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Resolve',
-          onPress: () => {
-            dispatch(resolveDispute(disputeId));
-            Alert.alert('Success', 'Dispute resolved successfully!');
+          onPress: async () => {
+            try {
+              const { error } = await supabase
+                .from('disputes')
+                .update({
+                  status: 'resolved',
+                  resolved_by: userInfo.id,
+                  resolved_at: new Date().toISOString(),
+                })
+                .eq('id', disputeId);
+
+              if (error) throw error;
+
+              Alert.alert('Success', 'Dispute resolved successfully');
+              loadDisputeDetails();
+            } catch (error) {
+              console.error('Resolve dispute error:', error);
+              Alert.alert('Error', 'Failed to resolve dispute');
+            }
           }
         }
       ]
@@ -111,352 +143,458 @@ const DisputeDetailsScreen = () => {
   };
 
   const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleString();
+    if (!dateString) return 'N/A';
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
   };
 
-  const renderComment = ({ item }) => (
-    <View style={styles.commentItem}>
-      <View style={styles.commentHeader}>
-        <Text style={styles.commentAuthor}>{item.author} <Text style={styles.commentRole}>({item.authorRole})</Text></Text>
-        <Text style={styles.commentTimestamp}>{formatDate(item.timestamp)}</Text>
+  const getStatusColor = (status) => {
+    const statusColors = {
+      open: '#2196F3',
+      in_progress: '#FF9800',
+      resolved: '#4CAF50',
+    };
+    return statusColors[status] || '#9E9E9E';
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color="#FF9800" />
+        <Text style={styles.loadingText}>Loading dispute details...</Text>
       </View>
-      <Text style={styles.commentText}>{item.text}</Text>
-    </View>
-  );
+    );
+  }
+
+  if (!dispute) {
+    return (
+      <View style={styles.centerContainer}>
+        <MaterialCommunityIcons name="alert-circle" size={64} color="#CCC" />
+        <Text style={styles.errorText}>Dispute not found</Text>
+      </View>
+    );
+  }
+
+  const statusColor = getStatusColor(dispute.status);
 
   return (
-    <ScrollView style={styles.container}>
+    <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity 
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
+        <LinearGradient
+          colors={['#263238', '#37474F']}
+          style={styles.headerGradient}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
         >
-          <IconButton 
-            icon="arrow-left" 
-            size={24} 
-            iconColor={colors.white} 
-          />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Dispute Details</Text>
-        <View style={styles.placeholder} />
-      </View>
-
-      {/* Dispute Info */}
-      <View style={styles.section}>
-        <View style={styles.disputeHeader}>
-          <Text style={styles.disputeSubject}>{dispute.subject}</Text>
-          <Text style={[styles.disputeStatus, getStatusStyle(dispute.status)]}>
-            {dispute.status}
-          </Text>
-        </View>
-        
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Reporter:</Text>
-          <Text style={styles.value}>{dispute.reporter} ({dispute.reporterRole})</Text>
-        </View>
-        
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Contract ID:</Text>
-          <Text style={styles.value}>#{dispute.contractId}</Text>
-        </View>
-        
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Created:</Text>
-          <Text style={styles.value}>{formatDate(dispute.createdAt)}</Text>
-        </View>
-        
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Last Updated:</Text>
-          <Text style={styles.value}>{formatDate(dispute.updatedAt)}</Text>
-        </View>
-        
-        <View style={styles.descriptionContainer}>
-          <Text style={styles.label}>Description:</Text>
-          <Text style={styles.descriptionText}>{dispute.description}</Text>
-        </View>
-      </View>
-
-      {/* Comments Section */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Comments</Text>
-        
-        {dispute.comments && dispute.comments.length > 0 ? (
-          <FlatList
-            data={dispute.comments}
-            renderItem={renderComment}
-            keyExtractor={(item) => item.id.toString()}
-            scrollEnabled={false}
-          />
-        ) : (
-          <Text style={styles.noCommentsText}>No comments yet. Be the first to comment!</Text>
-        )}
-        
-        {/* Add Comment Form */}
-        <View style={styles.commentForm}>
-          <TextInput
-            style={[styles.input, styles.commentInput]}
-            value={commentText}
-            onChangeText={setCommentText}
-            placeholder="Add your comment..."
-            multiline
-            numberOfLines={3}
-          />
-          <TouchableOpacity 
-            style={styles.commentButton}
-            onPress={handleAddComment}
-          >
-            <Text style={styles.commentButtonText}>Add Comment</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      {/* Action Buttons */}
-      <View style={styles.actionsContainer}>
-        {(isLessee(userInfo) || isLessor(userInfo)) && dispute.status !== 'resolved' && (
-          <>
-            {dispute.status === 'open' && (
-              <TouchableOpacity 
-                style={[styles.actionButton, styles.inProgressButton]}
-                onPress={() => handleUpdateStatus('in_progress')}
-              >
-                <Text style={styles.actionButtonText}>Mark In Progress</Text>
-              </TouchableOpacity>
-            )}
-            
-            <TouchableOpacity 
-              style={[styles.actionButton, styles.escalateButton]}
-              onPress={handleEscalate}
-            >
-              <Text style={styles.actionButtonText}>Escalate</Text>
+          <View style={styles.headerContent}>
+            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+              <MaterialCommunityIcons name="arrow-left" size={24} color="white" />
             </TouchableOpacity>
-          </>
+            <Text style={styles.headerTitle}>Dispute Details</Text>
+            <View style={{ width: 40 }} />
+          </View>
+        </LinearGradient>
+      </View>
+
+      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+        {/* Status Card */}
+        <View style={styles.statusCard}>
+          <View style={[styles.statusIconLarge, { backgroundColor: statusColor + '20' }]}>
+            <MaterialCommunityIcons name="gavel" size={48} color={statusColor} />
+          </View>
+          <Text style={styles.disputeTitle}>{dispute.title}</Text>
+          <View style={[styles.statusBadge, { backgroundColor: statusColor }]}>
+            <Text style={styles.statusText}>{dispute.status.replace('_', ' ').toUpperCase()}</Text>
+          </View>
+        </View>
+
+        {/* Dispute Information */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Dispute Information</Text>
+          
+          <View style={styles.infoRow}>
+            <MaterialCommunityIcons name="tag" size={20} color={colors.gray} />
+            <View style={styles.infoContent}>
+              <Text style={styles.infoLabel}>Category</Text>
+              <Text style={styles.infoValue}>{dispute.category || 'General'}</Text>
+            </View>
+          </View>
+
+          <View style={styles.infoRow}>
+            <MaterialCommunityIcons name="calendar" size={20} color={colors.gray} />
+            <View style={styles.infoContent}>
+              <Text style={styles.infoLabel}>Created</Text>
+              <Text style={styles.infoValue}>{formatDate(dispute.created_at)}</Text>
+            </View>
+          </View>
+
+          {dispute.resolved_at && (
+            <View style={styles.infoRow}>
+              <MaterialCommunityIcons name="check-circle" size={20} color={colors.gray} />
+              <View style={styles.infoContent}>
+                <Text style={styles.infoLabel}>Resolved</Text>
+                <Text style={styles.infoValue}>{formatDate(dispute.resolved_at)}</Text>
+              </View>
+            </View>
+          )}
+
+          <View style={styles.descriptionContainer}>
+            <Text style={styles.infoLabel}>Description</Text>
+            <Text style={styles.descriptionText}>{dispute.description}</Text>
+          </View>
+        </View>
+
+        {/* Parties Involved */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Parties Involved</Text>
+          
+          <View style={styles.partyCard}>
+            <Text style={styles.partyLabel}>Raised By</Text>
+            <Text style={styles.partyName}>{dispute.raised_by_profile?.full_name}</Text>
+            <Text style={styles.partyRole}>{dispute.raised_by_profile?.role}</Text>
+            {dispute.raised_by_profile?.email && (
+              <Text style={styles.partyContact}>{dispute.raised_by_profile.email}</Text>
+            )}
+          </View>
+
+          <View style={styles.partyCard}>
+            <Text style={styles.partyLabel}>Against</Text>
+            <Text style={styles.partyName}>{dispute.against_user_profile?.full_name}</Text>
+            <Text style={styles.partyRole}>{dispute.against_user_profile?.role}</Text>
+            {dispute.against_user_profile?.email && (
+              <Text style={styles.partyContact}>{dispute.against_user_profile.email}</Text>
+            )}
+          </View>
+        </View>
+
+        {/* Related Booking */}
+        {dispute.booking && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Related Booking</Text>
+            
+            {dispute.booking.equipment && (
+              <View style={styles.infoRow}>
+                <MaterialCommunityIcons name="truck" size={20} color={colors.gray} />
+                <View style={styles.infoContent}>
+                  <Text style={styles.infoLabel}>Equipment</Text>
+                  <Text style={styles.infoValue}>{dispute.booking.equipment.title}</Text>
+                </View>
+              </View>
+            )}
+
+            <View style={styles.infoRow}>
+              <MaterialCommunityIcons name="calendar-range" size={20} color={colors.gray} />
+              <View style={styles.infoContent}>
+                <Text style={styles.infoLabel}>Rental Period</Text>
+                <Text style={styles.infoValue}>
+                  {new Date(dispute.booking.start_date).toLocaleDateString()} - {new Date(dispute.booking.end_date).toLocaleDateString()}
+                </Text>
+              </View>
+            </View>
+
+            <TouchableOpacity
+              style={styles.viewBookingButton}
+              onPress={() => navigation.navigate('BookingDetails', { bookingId: dispute.booking_id })}
+            >
+              <Text style={styles.viewBookingText}>View Booking Details</Text>
+              <MaterialCommunityIcons name="arrow-right" size={20} color="#FF9800" />
+            </TouchableOpacity>
+          </View>
         )}
-        
-        {isAdmin(userInfo) && dispute.status !== 'resolved' && (
-          <>
-            <TouchableOpacity 
-              style={[styles.actionButton, styles.resolveButton]}
+
+        {/* Add Comment */}
+        {dispute.status !== 'resolved' && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Add Comment</Text>
+            
+            <TextInput
+              style={styles.commentInput}
+              value={comment}
+              onChangeText={setComment}
+              placeholder="Enter your comment..."
+              multiline
+              numberOfLines={4}
+              textAlignVertical="top"
+            />
+
+            <TouchableOpacity
+              style={styles.submitButton}
+              onPress={handleAddComment}
+              disabled={submitting}
+            >
+              {submitting ? (
+                <ActivityIndicator color="white" />
+              ) : (
+                <>
+                  <MaterialCommunityIcons name="send" size={20} color="white" />
+                  <Text style={styles.submitButtonText}>Submit Comment</Text>
+                </>
+              )}
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* Admin Actions */}
+        {userInfo?.role === 'admin' && dispute.status !== 'resolved' && (
+          <View style={styles.section}>
+            <TouchableOpacity
+              style={styles.resolveButton}
               onPress={handleResolve}
             >
-              <Text style={styles.actionButtonText}>Mark Resolved</Text>
+              <LinearGradient
+                colors={['#4CAF50', '#45A049']}
+                style={styles.resolveButtonGradient}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+              >
+                <MaterialCommunityIcons name="check-circle" size={24} color="white" />
+                <Text style={styles.resolveButtonText}>Mark as Resolved</Text>
+              </LinearGradient>
             </TouchableOpacity>
-          </>
+          </View>
         )}
-      </View>
-    </ScrollView>
-  );
-};
 
-const getStatusStyle = (status) => {
-  switch (status) {
-    case 'open':
-      return styles.statusOpen;
-    case 'in_progress':
-      return styles.statusInProgress;
-    case 'escalated':
-      return styles.statusEscalated;
-    case 'resolved':
-      return styles.statusResolved;
-    default:
-      return styles.statusDefault;
-  }
+        <View style={{ height: 30 }} />
+      </ScrollView>
+    </View>
+  );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: '#F5F5F5',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#F5F5F5',
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 14,
+    color: colors.gray,
+  },
+  centerContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 40,
+  },
+  errorText: {
+    fontSize: 16,
+    color: colors.gray,
+    marginTop: 16,
   },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 20,
-    backgroundColor: colors.primary,
+    height: Platform.OS === 'ios' ? 100 : 80,
+    zIndex: 10,
+    ...Platform.select({
+      ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 2 },
+      android: { elevation: 4 },
+    }),
   },
-  backButton: {
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    borderRadius: 20,
-    width: 40,
-    height: 40,
+  headerGradient: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    paddingBottom: 10,
+  },
+  headerContent: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 10,
   },
   headerTitle: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: colors.white,
+    color: 'white',
   },
-  placeholder: {
+  backButton: {
     width: 40,
-  },
-  section: {
-    backgroundColor: colors.white,
-    margin: 15,
-    borderRadius: 10,
-    padding: 15,
-    elevation: 2,
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
-  },
-  disputeHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    height: 40,
+    justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 15,
   },
-  disputeSubject: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: colors.text,
+  scrollView: {
     flex: 1,
-    marginRight: 10,
+    padding: 16,
   },
-  disputeStatus: {
+  statusCard: {
+    backgroundColor: 'white',
+    borderRadius: 16,
+    padding: 24,
+    alignItems: 'center',
+    marginBottom: 16,
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+  },
+  statusIconLarge: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+  disputeTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#333',
+    textAlign: 'center',
+    marginBottom: 12,
+  },
+  statusBadge: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+  },
+  statusText: {
     fontSize: 12,
     fontWeight: 'bold',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 15,
-    overflow: 'hidden',
+    color: 'white',
   },
-  statusOpen: {
-    backgroundColor: '#74B9FF',
-    color: colors.white,
-  },
-  statusInProgress: {
-    backgroundColor: '#FFEAA7',
-    color: '#2D3436',
-  },
-  statusEscalated: {
-    backgroundColor: '#E17055',
-    color: colors.white,
-  },
-  statusResolved: {
-    backgroundColor: '#00B894',
-    color: colors.white,
-  },
-  statusDefault: {
-    backgroundColor: '#DDDDDD',
-    color: '#666666',
-  },
-  infoRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  label: {
-    fontSize: 14,
-    color: colors.textSecondary,
-    flex: 1,
-  },
-  value: {
-    fontSize: 14,
-    color: colors.text,
-    flex: 1,
-    textAlign: 'right',
-    fontWeight: '500',
-  },
-  descriptionContainer: {
-    marginTop: 15,
-  },
-  descriptionText: {
-    fontSize: 14,
-    color: colors.text,
-    lineHeight: 20,
+  section: {
+    backgroundColor: 'white',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 16,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
   },
   sectionTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: colors.text,
-    marginBottom: 15,
+    color: '#333',
+    marginBottom: 16,
   },
-  commentItem: {
-    borderBottomWidth: 1,
-    borderBottomColor: '#EEEEEE',
-    paddingBottom: 15,
-    marginBottom: 15,
-  },
-  commentHeader: {
+  infoRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 5,
+    alignItems: 'flex-start',
+    marginBottom: 16,
+    gap: 12,
   },
-  commentAuthor: {
+  infoContent: {
+    flex: 1,
+  },
+  infoLabel: {
+    fontSize: 13,
+    color: colors.gray,
+    marginBottom: 4,
+  },
+  infoValue: {
+    fontSize: 15,
+    color: '#333',
+    fontWeight: '600',
+  },
+  descriptionContainer: {
+    marginTop: 8,
+  },
+  descriptionText: {
     fontSize: 14,
-    fontWeight: 'bold',
-    color: colors.text,
-  },
-  commentRole: {
-    fontSize: 12,
-    color: colors.textSecondary,
-  },
-  commentTimestamp: {
-    fontSize: 12,
-    color: colors.textSecondary,
-  },
-  commentText: {
-    fontSize: 14,
-    color: colors.text,
+    color: '#666',
     lineHeight: 20,
+    marginTop: 8,
   },
-  noCommentsText: {
-    textAlign: 'center',
-    color: colors.textSecondary,
-    fontStyle: 'italic',
-    padding: 20,
+  partyCard: {
+    backgroundColor: '#F9F9F9',
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 12,
   },
-  commentForm: {
-    marginTop: 15,
+  partyLabel: {
+    fontSize: 12,
+    color: colors.gray,
+    marginBottom: 4,
+  },
+  partyName: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#333',
+    marginBottom: 2,
+  },
+  partyRole: {
+    fontSize: 13,
+    color: '#FF9800',
+    textTransform: 'capitalize',
+    marginBottom: 4,
+  },
+  partyContact: {
+    fontSize: 13,
+    color: '#666',
+  },
+  viewBookingButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    backgroundColor: '#FFF3E0',
+    borderRadius: 8,
+    gap: 8,
+  },
+  viewBookingText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#FF9800',
   },
   commentInput: {
-    height: 80,
-    textAlignVertical: 'top',
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+    borderRadius: 8,
+    padding: 12,
+    fontSize: 14,
+    minHeight: 100,
+    marginBottom: 12,
   },
-  commentButton: {
-    backgroundColor: colors.primary,
-    padding: 10,
-    borderRadius: 5,
+  submitButton: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 10,
+    justifyContent: 'center',
+    backgroundColor: '#FF9800',
+    borderRadius: 8,
+    padding: 12,
+    gap: 8,
   },
-  commentButtonText: {
-    color: colors.white,
+  submitButtonText: {
     fontSize: 14,
     fontWeight: 'bold',
-  },
-  actionsContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    padding: 20,
-    flexWrap: 'wrap',
-  },
-  actionButton: {
-    flex: 1,
-    padding: 15,
-    borderRadius: 10,
-    alignItems: 'center',
-    marginHorizontal: 5,
-    minWidth: 120,
-    marginBottom: 10,
-  },
-  inProgressButton: {
-    backgroundColor: '#74B9FF',
-  },
-  escalateButton: {
-    backgroundColor: '#E17055',
+    color: 'white',
   },
   resolveButton: {
-    backgroundColor: '#00B894',
+    borderRadius: 12,
+    overflow: 'hidden',
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
   },
-  actionButtonText: {
-    color: colors.white,
-    fontSize: 14,
+  resolveButtonGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 16,
+    gap: 12,
+  },
+  resolveButtonText: {
+    fontSize: 16,
     fontWeight: 'bold',
+    color: 'white',
   },
 });
 

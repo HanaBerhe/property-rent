@@ -5,219 +5,413 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  Platform,
 } from 'react-native';
-import { useDispatch } from 'react-redux';
-import { setUser } from '../../store/slices/userSlice';
-import colors from '../../themes/colors';
+import { useNavigation } from '@react-navigation/native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { colors, typography, spacing } from '../../themes';
 
-const AdminGuideScreen = ({ navigation }) => {
-  const dispatch = useDispatch();
+const AdminGuideScreen = () => {
+  const navigation = useNavigation();
 
-  const handleLoginAsAdmin = () => {
-    // Simulate logging in as admin
-    const adminUser = {
-      id: 2,
-      email: 'admin@example.com',
-      fullName: 'Admin User',
-      name: 'Admin User',
-      avatar: 'AU',
-      memberSince: 'January 2023',
-      role: 'Admin'
-    };
-    
-    dispatch(setUser(adminUser));
-    navigation.navigate('MainApp');
-  };
+  const features = [
+    {
+      icon: 'account-group',
+      title: 'User Management',
+      description: 'Create, update, and manage user accounts. Assign roles and control access permissions.',
+      color: '#2196F3',
+    },
+    {
+      icon: 'shield-check',
+      title: 'Equipment Verification',
+      description: 'Approve or reject equipment listings. Monitor verification status and quality.',
+      color: '#4CAF50',
+    },
+    {
+      icon: 'file-document-multiple',
+      title: 'Booking Oversight',
+      description: 'View all bookings and rental transactions. Monitor platform activity.',
+      color: '#FF9800',
+    },
+    {
+      icon: 'cash-multiple',
+      title: 'Payment Monitoring',
+      description: 'Track all payments and financial transactions. Verify payment records.',
+      color: '#9C27B0',
+    },
+    {
+      icon: 'gavel',
+      title: 'Dispute Resolution',
+      description: 'Mediate and resolve disputes between customers and vendors.',
+      color: '#F44336',
+    },
+    {
+      icon: 'chart-line',
+      title: 'Analytics & Reports',
+      description: 'Generate comprehensive reports on platform usage and performance.',
+      color: '#00BCD4',
+    },
+    {
+      icon: 'history',
+      title: 'Audit Logs',
+      description: 'Track all system activities and user actions for security and compliance.',
+      color: '#607D8B',
+    },
+    {
+      icon: 'bell',
+      title: 'Notifications',
+      description: 'Send system-wide notifications and announcements to users.',
+      color: '#FF5722',
+    },
+  ];
+
+  const steps = [
+    {
+      number: '1',
+      title: 'Access Admin Dashboard',
+      description: 'Navigate to the Admin Dashboard from the main menu',
+    },
+    {
+      number: '2',
+      title: 'Select Management Tool',
+      description: 'Choose from User Management, Audit Logs, or other admin tools',
+    },
+    {
+      number: '3',
+      title: 'Perform Actions',
+      description: 'Use the administration tools to manage the platform effectively',
+    },
+    {
+      number: '4',
+      title: 'Monitor Activity',
+      description: 'Review audit logs and reports to ensure platform health',
+    },
+  ];
+
+  const renderFeatureCard = (feature, index) => (
+    <View key={index} style={styles.featureCard}>
+      <View style={[styles.featureIcon, { backgroundColor: feature.color + '20' }]}>
+        <MaterialCommunityIcons name={feature.icon} size={32} color={feature.color} />
+      </View>
+      <View style={styles.featureContent}>
+        <Text style={styles.featureTitle}>{feature.title}</Text>
+        <Text style={styles.featureDescription}>{feature.description}</Text>
+      </View>
+    </View>
+  );
+
+  const renderStep = (step, index) => (
+    <View key={index} style={styles.stepCard}>
+      <View style={styles.stepNumber}>
+        <Text style={styles.stepNumberText}>{step.number}</Text>
+      </View>
+      <View style={styles.stepContent}>
+        <Text style={styles.stepTitle}>{step.title}</Text>
+        <Text style={styles.stepDescription}>{step.description}</Text>
+      </View>
+    </View>
+  );
 
   return (
-    <ScrollView style={styles.container}>
+    <View style={styles.container}>
+      {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.title}>Admin Panel Guide</Text>
-        <Text style={styles.subtitle}>Access and manage the platform</Text>
-      </View>
-
-      <View style={styles.content}>
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Default Admin Account</Text>
-          <View style={styles.infoCard}>
-            <Text style={styles.infoLabel}>Email:</Text>
-            <Text style={styles.infoValue}>admin@example.com</Text>
-          </View>
-          <View style={styles.infoCard}>
-            <Text style={styles.infoLabel}>Password:</Text>
-            <Text style={styles.infoValue}>admin123</Text>
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Admin Features</Text>
-          <View style={styles.featureItem}>
-            <Text style={styles.featureTitle}>• User Management</Text>
-            <Text style={styles.featureDescription}>Create, update, and delete user accounts. Assign roles to users.</Text>
-          </View>
-          <View style={styles.featureItem}>
-            <Text style={styles.featureTitle}>• Property Oversight</Text>
-            <Text style={styles.featureDescription}>Approve or reject property listings. Monitor all available properties.</Text>
-          </View>
-          <View style={styles.featureItem}>
-            <Text style={styles.featureTitle}>• Contract Management</Text>
-            <Text style={styles.featureDescription}>View all contracts between lessors and lessees. Resolve contract issues.</Text>
-          </View>
-          <View style={styles.featureItem}>
-            <Text style={styles.featureTitle}>• Payment Monitoring</Text>
-            <Text style={styles.featureDescription}>Track all payments and financial transactions on the platform.</Text>
-          </View>
-          <View style={styles.featureItem}>
-            <Text style={styles.featureTitle}>• Dispute Resolution</Text>
-            <Text style={styles.featureDescription}>Mediate and resolve disputes between users.</Text>
-          </View>
-          <View style={styles.featureItem}>
-            <Text style={styles.featureTitle}>• System Reports</Text>
-            <Text style={styles.featureDescription}>Generate and view comprehensive reports on platform usage.</Text>
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>How to Access Admin Panel</Text>
-          <View style={styles.stepContainer}>
-            <View style={styles.step}>
-              <Text style={styles.stepNumber}>1</Text>
-              <Text style={styles.stepText}>Login with the default admin credentials</Text>
-            </View>
-            <View style={styles.step}>
-              <Text style={styles.stepNumber}>2</Text>
-              <Text style={styles.stepText}>Navigate to the Admin Dashboard tab</Text>
-            </View>
-            <View style={styles.step}>
-              <Text style={styles.stepNumber}>3</Text>
-              <Text style={styles.stepText}>Use the administration tools to manage the platform</Text>
-            </View>
-          </View>
-        </View>
-
-        <TouchableOpacity
-          style={styles.loginButton}
-          onPress={handleLoginAsAdmin}
+        <LinearGradient
+          colors={['#263238', '#37474F']}
+          style={styles.headerGradient}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
         >
-          <Text style={styles.loginButtonText}>Login as Admin Now</Text>
-        </TouchableOpacity>
+          <View style={styles.headerContent}>
+            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+              <MaterialCommunityIcons name="arrow-left" size={24} color="white" />
+            </TouchableOpacity>
+            <Text style={styles.headerTitle}>Admin Guide</Text>
+            <View style={{ width: 40 }} />
+          </View>
+        </LinearGradient>
       </View>
-    </ScrollView>
+
+      <ScrollView 
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Welcome Banner */}
+        <View style={styles.welcomeBanner}>
+          <MaterialCommunityIcons name="shield-crown" size={48} color="#FF9800" />
+          <Text style={styles.welcomeTitle}>Administrator Panel</Text>
+          <Text style={styles.welcomeSubtitle}>
+            Complete guide to managing the Ethioz Rental Platform
+          </Text>
+        </View>
+
+        {/* Admin Features Section */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <MaterialCommunityIcons name="star-circle" size={24} color="#FF9800" />
+            <Text style={styles.sectionTitle}>Admin Features</Text>
+          </View>
+          {features.map((feature, index) => renderFeatureCard(feature, index))}
+        </View>
+
+        {/* How to Use Section */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <MaterialCommunityIcons name="information" size={24} color="#FF9800" />
+            <Text style={styles.sectionTitle}>How to Use Admin Panel</Text>
+          </View>
+          {steps.map((step, index) => renderStep(step, index))}
+        </View>
+
+        {/* Best Practices Section */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <MaterialCommunityIcons name="lightbulb" size={24} color="#FF9800" />
+            <Text style={styles.sectionTitle}>Best Practices</Text>
+          </View>
+          <View style={styles.practiceCard}>
+            <MaterialCommunityIcons name="check-circle" size={20} color="#4CAF50" />
+            <Text style={styles.practiceText}>
+              Regularly review audit logs to monitor system activity
+            </Text>
+          </View>
+          <View style={styles.practiceCard}>
+            <MaterialCommunityIcons name="check-circle" size={20} color="#4CAF50" />
+            <Text style={styles.practiceText}>
+              Verify equipment listings promptly to maintain quality
+            </Text>
+          </View>
+          <View style={styles.practiceCard}>
+            <MaterialCommunityIcons name="check-circle" size={20} color="#4CAF50" />
+            <Text style={styles.practiceText}>
+              Respond to disputes within 24-48 hours
+            </Text>
+          </View>
+          <View style={styles.practiceCard}>
+            <MaterialCommunityIcons name="check-circle" size={20} color="#4CAF50" />
+            <Text style={styles.practiceText}>
+              Monitor payment transactions for suspicious activity
+            </Text>
+          </View>
+        </View>
+
+        {/* Action Button */}
+        <TouchableOpacity
+          style={styles.actionButton}
+          onPress={() => navigation.navigate('AdminDashboard')}
+        >
+          <LinearGradient
+            colors={['#FF9800', '#F57C00']}
+            style={styles.actionButtonGradient}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+          >
+            <MaterialCommunityIcons name="view-dashboard" size={24} color="white" />
+            <Text style={styles.actionButtonText}>Go to Admin Dashboard</Text>
+          </LinearGradient>
+        </TouchableOpacity>
+
+        <View style={{ height: 30 }} />
+      </ScrollView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: '#F5F5F5',
   },
   header: {
-    backgroundColor: colors.primary,
-    padding: 20,
-    paddingTop: 40,
+    height: Platform.OS === 'ios' ? 100 : 80,
+    zIndex: 10,
+    ...Platform.select({
+      ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 2 },
+      android: { elevation: 4 },
+    }),
+  },
+  headerGradient: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    paddingBottom: 10,
+  },
+  headerContent: {
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 10,
   },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: colors.white,
-    marginBottom: 5,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: colors.white,
-    opacity: 0.9,
-  },
-  content: {
-    padding: 20,
-  },
-  section: {
-    marginBottom: 25,
-  },
-  sectionTitle: {
+  headerTitle: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: colors.text,
-    marginBottom: 15,
+    color: 'white',
   },
-  infoCard: {
-    backgroundColor: colors.white,
-    borderRadius: 10,
-    padding: 15,
-    marginBottom: 10,
+  backButton: {
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    padding: 16,
+  },
+  welcomeBanner: {
+    backgroundColor: 'white',
+    borderRadius: 16,
+    padding: 24,
+    alignItems: 'center',
+    marginBottom: 24,
     elevation: 3,
-    shadowColor: colors.black,
+    shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
-    shadowRadius: 5,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    shadowRadius: 4,
   },
-  infoLabel: {
-    fontSize: 16,
-    color: colors.textSecondary,
-    fontWeight: '600',
-  },
-  infoValue: {
-    fontSize: 16,
-    color: colors.text,
+  welcomeTitle: {
+    fontSize: 24,
     fontWeight: 'bold',
+    color: '#333',
+    marginTop: 12,
   },
-  featureItem: {
-    marginBottom: 15,
+  welcomeSubtitle: {
+    fontSize: 14,
+    color: colors.gray,
+    textAlign: 'center',
+    marginTop: 8,
+  },
+  section: {
+    marginBottom: 24,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 16,
+    gap: 8,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#333',
+  },
+  featureCard: {
+    flexDirection: 'row',
+    backgroundColor: 'white',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+  },
+  featureIcon: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 16,
+  },
+  featureContent: {
+    flex: 1,
   },
   featureTitle: {
     fontSize: 16,
-    fontWeight: '600',
-    color: colors.text,
-    marginBottom: 5,
+    fontWeight: '700',
+    color: '#333',
+    marginBottom: 4,
   },
   featureDescription: {
-    fontSize: 14,
-    color: colors.textSecondary,
-    lineHeight: 20,
+    fontSize: 13,
+    color: colors.gray,
+    lineHeight: 18,
   },
-  stepContainer: {
-    marginLeft: 10,
-  },
-  step: {
+  stepCard: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginBottom: 15,
+    backgroundColor: 'white',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
   },
   stepNumber: {
-    width: 25,
-    height: 25,
-    borderRadius: 12.5,
-    backgroundColor: colors.primary,
-    color: colors.white,
-    textAlign: 'center',
-    lineHeight: 25,
-    fontWeight: 'bold',
-    marginRight: 15,
-  },
-  stepText: {
-    flex: 1,
-    fontSize: 16,
-    color: colors.text,
-    lineHeight: 25,
-  },
-  loginButton: {
-    backgroundColor: colors.primary,
-    padding: 15,
-    borderRadius: 10,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#FF9800',
     alignItems: 'center',
-    marginVertical: 20,
-    elevation: 5,
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 5,
+    justifyContent: 'center',
+    marginRight: 16,
   },
-  loginButtonText: {
-    color: colors.white,
+  stepNumberText: {
     fontSize: 18,
     fontWeight: 'bold',
+    color: 'white',
+  },
+  stepContent: {
+    flex: 1,
+  },
+  stepTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#333',
+    marginBottom: 4,
+  },
+  stepDescription: {
+    fontSize: 13,
+    color: colors.gray,
+    lineHeight: 18,
+  },
+  practiceCard: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: 'white',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    gap: 12,
+  },
+  practiceText: {
+    flex: 1,
+    fontSize: 14,
+    color: '#333',
+    lineHeight: 20,
+  },
+  actionButton: {
+    borderRadius: 12,
+    overflow: 'hidden',
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+  },
+  actionButtonGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 16,
+    gap: 12,
+  },
+  actionButtonText: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: 'white',
   },
 });
 

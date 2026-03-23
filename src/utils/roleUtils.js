@@ -1,63 +1,138 @@
-// Utility functions for role checking
+/**
+ * Role Utility Functions
+ * Helper functions to check user roles and permissions
+ */
 
-export const USER_ROLES = {
-  LESSEE: 'Lessee',
-  LESSOR: 'Lessor',
-  ADMIN: 'Admin'
+import { USER_ROLES } from '../constants/roles';
+
+/**
+ * Check if user is an admin
+ */
+export const isAdmin = (userInfo) => {
+  return userInfo && userInfo.role === USER_ROLES.ADMIN;
 };
 
-export const isLessee = (user) => {
-  return user && user.role === USER_ROLES.LESSEE;
+/**
+ * Check if user is a support staff
+ */
+export const isSupport = (userInfo) => {
+  return userInfo && userInfo.role === USER_ROLES.SUPPORT;
 };
 
-export const isLessor = (user) => {
-  return user && user.role === USER_ROLES.LESSOR;
+/**
+ * Check if user is a vendor (equipment owner)
+ */
+export const isVendor = (userInfo) => {
+  return userInfo && userInfo.role === USER_ROLES.VENDOR;
 };
 
-export const isAdmin = (user) => {
-  return user && user.role === USER_ROLES.ADMIN;
+/**
+ * Check if user is a customer (renter)
+ */
+export const isCustomer = (userInfo) => {
+  return userInfo && userInfo.role === USER_ROLES.CUSTOMER;
 };
 
-export const getUserRole = (user) => {
-  return user ? user.role : null;
+/**
+ * Check if user is a corporate client
+ */
+export const isCorporate = (userInfo) => {
+  return userInfo && userInfo.role === USER_ROLES.CORPORATE;
 };
 
-export const canCreateContracts = (user) => {
-  return isLessor(user) || isAdmin(user);
+/**
+ * Check if user is a guest (not logged in or guest role)
+ */
+export const isGuest = (userInfo) => {
+  return !userInfo || userInfo.role === USER_ROLES.GUEST;
 };
 
-export const canSignContracts = (user) => {
-  return isLessee(user) || isAdmin(user);
+/**
+ * Check if user is a lessee (customer or corporate - rents equipment)
+ */
+export const isLessee = (userInfo) => {
+  return isCustomer(userInfo) || isCorporate(userInfo);
 };
 
-export const canApprovePayments = (user) => {
-  return isLessor(user) || isAdmin(user);
+/**
+ * Check if user is a lessor (vendor - owns equipment)
+ */
+export const isLessor = (userInfo) => {
+  return isVendor(userInfo);
 };
 
-export const canReportMaintenance = (user) => {
-  return isLessee(user) || isAdmin(user);
+/**
+ * Check if user has admin or support privileges
+ */
+export const hasAdminPrivileges = (userInfo) => {
+  return isAdmin(userInfo) || isSupport(userInfo);
 };
 
-export const canHandleMaintenance = (user) => {
-  return isLessor(user) || isAdmin(user);
+/**
+ * Get user role display name
+ */
+export const getRoleDisplayName = (userInfo) => {
+  if (!userInfo || !userInfo.role) return 'Guest';
+  
+  const roleMap = {
+    [USER_ROLES.GUEST]: 'Guest',
+    [USER_ROLES.CUSTOMER]: 'Customer',
+    [USER_ROLES.VENDOR]: 'Vendor',
+    [USER_ROLES.CORPORATE]: 'Corporate Client',
+    [USER_ROLES.ADMIN]: 'Administrator',
+    [USER_ROLES.SUPPORT]: 'Support Staff',
+  };
+  
+  return roleMap[userInfo.role] || 'User';
 };
 
-export const canManageInsurance = (user) => {
-  return isLessor(user) || isAdmin(user);
+/**
+ * Check if user can perform an action
+ */
+export const canPerformAction = (userInfo, action) => {
+  if (!userInfo) return false;
+  
+  // Admin can do everything
+  if (isAdmin(userInfo)) return true;
+  
+  const permissions = {
+    // Browsing
+    browse: [USER_ROLES.GUEST, USER_ROLES.CUSTOMER, USER_ROLES.VENDOR, USER_ROLES.CORPORATE, USER_ROLES.SUPPORT],
+    
+    // Booking
+    book: [USER_ROLES.CUSTOMER, USER_ROLES.CORPORATE],
+    bulk_booking: [USER_ROLES.CORPORATE],
+    
+    // Listing
+    list_equipment: [USER_ROLES.VENDOR],
+    manage_listings: [USER_ROLES.VENDOR],
+    
+    // Reviews
+    review: [USER_ROLES.CUSTOMER, USER_ROLES.CORPORATE],
+    
+    // Admin actions
+    manage_users: [USER_ROLES.ADMIN],
+    view_audit_logs: [USER_ROLES.ADMIN],
+    
+    // Support actions
+    resolve_disputes: [USER_ROLES.ADMIN, USER_ROLES.SUPPORT],
+    view_all_bookings: [USER_ROLES.ADMIN, USER_ROLES.SUPPORT],
+  };
+  
+  const allowedRoles = permissions[action] || [];
+  return allowedRoles.includes(userInfo.role);
 };
 
-export const canResolveDisputes = (user) => {
-  return isAdmin(user);
-};
-
-export const canGenerateReports = (user) => {
-  return isLessor(user) || isAdmin(user);
-};
-
-export const canViewAllContracts = (user) => {
-  return isLessor(user) || isAdmin(user);
-};
-
-export const canManageUsers = (user) => {
-  return isAdmin(user);
+export default {
+  isAdmin,
+  isSupport,
+  isVendor,
+  isCustomer,
+  isCorporate,
+  isGuest,
+  isLessee,
+  isLessor,
+  hasAdminPrivileges,
+  getRoleDisplayName,
+  canPerformAction,
 };

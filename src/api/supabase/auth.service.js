@@ -25,10 +25,12 @@ export const registerUser = async (userData) => {
 
     // Use email if provided, otherwise use phone
     const authEmail = email || phone;
-    
+
     if (!authEmail) {
       throw new Error('Either email or phone number is required');
     }
+
+    console.log('Auth service: Attempting registration...');
 
     // 1. Sign up with Supabase Auth
     const { data: authData, error: authError } = await supabase.auth.signUp({
@@ -42,32 +44,108 @@ export const registerUser = async (userData) => {
       },
     });
 
-    if (authError) throw authError;
+    if (authError) {
+      console.error('Auth service: Registration error:', authError);
 
-    // 2. Create profile in profiles table
-    const { data: profile, error: profileError } = await supabase
+      // Provide user-friendly error messages
+      let userMessage = authError.message;
+
+      if (authError.message.includes('already registered')) {
+        userMessage = 'This email is already registered';
+      } else if (authError.message.includes('password')) {
+        userMessage = 'Password must be at least 6 characters';
+      } else if (authError.message.includes('network') || authError.message.includes('fetch')) {
+        userMessage = 'Network error. Please check your connection';
+      }
+
+      throw new Error(userMessage);
+    }
+
+    console.log('Auth service: User created, checking/creating profile...');
+
+    // 2. Check if profile already exists (might be created by trigger)
+    let profile;
+    const { data: existingProfile, error: fetchError } = await supabase
       .from('profiles')
-      .insert([
-        {
-          id: authData.user.id,
-          role,
-          full_name: fullName,
-          phone: phone || null,
-          email: email || null,
-          business_name: additionalData.businessName || null,
-          business_license: additionalData.businessLicense || null,
-          tin_number: additionalData.tinNumber || null,
-          city: additionalData.city || null,
-          region: additionalData.region || null,
-          address: additionalData.address || null,
-          is_corporate: role === 'corporate',
-          company_name: additionalData.companyName || null,
-        },
-      ])
-      .select()
+      .select('*')
+      .eq('id', authData.user.id)
       .single();
 
-    if (profileError) throw profileError;
+    if (existingProfile) {
+      console.log('Auth service: Profile already exists (created by trigger)');
+      profile = existingProfile;
+
+      // Update profile with additional data if provided
+      if (phone || additionalData.businessName || additionalData.city) {
+        const { data: updatedProfile, error: updateError } = await supabase
+          .from('profiles')
+          .update({
+            phone: phone || null,
+            business_name: additionalData.businessName || null,
+            business_license: additionalData.businessLicense || null,
+            tin_number: additionalData.tinNumber || null,
+            city: additionalData.city || null,
+            region: additionalData.region || null,
+            address: additionalData.address || null,
+            is_corporate: role === 'corporate',
+            company_name: additionalData.companyName || null,
+          })
+          .eq('id', authData.user.id)
+          .select()
+          .single();
+
+        if (!updateError && updatedProfile) {
+          profile = updatedProfile;
+        }
+      }
+    } else {
+      // Profile doesn't exist, try to create it
+      console.log('Auth service: Creating profile...');
+      const { data: newProfile, error: profileError } = await supabase
+        .from('profiles')
+        .insert([
+          {
+            id: authData.user.id,
+            role,
+            full_name: fullName,
+            phone: phone || null,
+            email: email || null,
+            business_name: additionalData.businessName || null,
+            business_license: additionalData.businessLicense || null,
+            tin_number: additionalData.tinNumber || null,
+            city: additionalData.city || null,
+            region: additionalData.region || null,
+            address: additionalData.address || null,
+            is_corporate: role === 'corporate',
+            company_name: additionalData.companyName || null,
+          },
+        ])
+        .select()
+        .single();
+
+      if (profileError) {
+        console.error('Auth service: Profile creation error:', profileError);
+
+        // If email confirmation is required, profile creation will fail
+        // But the account is still created, so we return partial success
+        if (profileError.code === '42501') {
+          console.warn('Auth service: Profile creation blocked by RLS (email confirmation required)');
+          return {
+            success: true,
+            user: authData.user,
+            profile: null,
+            message: 'Account created. Please check your email to confirm your account.',
+            requiresEmailConfirmation: true,
+          };
+        }
+
+        throw new Error('Account created but profile setup failed');
+      }
+
+      profile = newProfile;
+    }
+
+    console.log('Auth service: Registration successful');
 
     return {
       success: true,
@@ -79,7 +157,7 @@ export const registerUser = async (userData) => {
     console.error('Registration error:', error);
     return {
       success: false,
-      error: error.message,
+      error: error.message || 'Registration failed',
     };
   }
 };
@@ -91,12 +169,30 @@ export const registerUser = async (userData) => {
  */
 export const loginUser = async (emailOrPhone, password) => {
   try {
+    console.log('Auth service: Attempting login...');
     const { data, error } = await supabase.auth.signInWithPassword({
       email: emailOrPhone,
       password,
     });
 
-    if (error) throw error;
+    if (error) {
+      console.error('Auth service: Login error:', error);
+
+      // Provide user-friendly error messages
+      let userMessage = error.message;
+
+      if (error.message.includes('Invalid login credentials')) {
+        userMessage = 'Invalid email or password';
+      } else if (error.message.includes('Email not confirmed')) {
+        userMessage = 'Please confirm your email address';
+      } else if (error.message.includes('network') || error.message.includes('fetch')) {
+        userMessage = 'Network error. Please check your connection';
+      }
+
+      throw new Error(userMessage);
+    }
+
+    console.log('Auth service: Login successful, fetching profile...');
 
     // Fetch user profile
     const { data: profile, error: profileError } = await supabase
@@ -105,7 +201,12 @@ export const loginUser = async (emailOrPhone, password) => {
       .eq('id', data.user.id)
       .single();
 
-    if (profileError) throw profileError;
+    if (profileError) {
+      console.error('Auth service: Profile fetch error:', profileError);
+      throw new Error('Could not load user profile');
+    }
+
+    console.log('Auth service: Profile loaded successfully');
 
     return {
       success: true,
@@ -117,7 +218,7 @@ export const loginUser = async (emailOrPhone, password) => {
     console.error('Login error:', error);
     return {
       success: false,
-      error: error.message,
+      error: error.message || 'Login failed',
     };
   }
 };
@@ -163,7 +264,7 @@ export const verifyPhoneOTP = async (phone, token) => {
 
     // Fetch or create profile
     let profile = await getProfile(data.user.id);
-    
+
     if (!profile) {
       // Create profile if doesn't exist (first-time login)
       const { data: newProfile, error: profileError } = await supabase
@@ -233,7 +334,8 @@ export const getCurrentAuthUser = async () => {
     const profile = await getProfile(user.id);
 
     return {
-      ...user,
+      success: true,
+      user,
       profile,
     };
   } catch (error) {
@@ -329,6 +431,84 @@ export const updatePassword = async (newPassword) => {
   }
 };
 
+/**
+ * Request password reset email
+ * @param {string} email - User's email address
+ */
+export const resetPasswordRequest = async (email) => {
+  try {
+    const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+
+    if (error) throw error;
+
+    return {
+      success: true,
+      message: 'Password reset email sent. Please check your inbox.',
+    };
+  } catch (error) {
+    console.error('Password reset request error:', error);
+
+    // Don't reveal if email exists or not for security
+    return {
+      success: true,
+      message: 'If an account exists with this email, you will receive a password reset link.',
+    };
+  }
+};
+
+/**
+ * Reset password (called after user clicks reset link)
+ * @param {string} newPassword - New password
+ */
+export const resetPassword = async (newPassword) => {
+  try {
+    const { data, error } = await supabase.auth.updateUser({
+      password: newPassword,
+    });
+
+    if (error) throw error;
+
+    return {
+      success: true,
+      message: 'Password has been reset successfully',
+    };
+  } catch (error) {
+    console.error('Password reset error:', error);
+    return {
+      success: false,
+      error: error.message || 'Failed to reset password',
+    };
+  }
+};
+
+/**
+ * Resend verification email
+ * @param {string} email - User's email address
+ */
+export const resendVerificationEmail = async (email) => {
+  try {
+    const { data, error } = await supabase.auth.resend({
+      type: 'signup',
+      email: email,
+    });
+
+    if (error) throw error;
+
+    return {
+      success: true,
+      message: 'Verification email sent. Please check your inbox.',
+    };
+  } catch (error) {
+    console.error('Resend verification error:', error);
+    return {
+      success: false,
+      error: error.message || 'Failed to resend verification email',
+    };
+  }
+};
+
 // ============================================
 // ROLE CHECKS
 // ============================================
@@ -387,6 +567,9 @@ export default {
   getProfile,
   updateProfile,
   updatePassword,
+  resetPasswordRequest,
+  resetPassword,
+  resendVerificationEmail,
   isAdmin,
   isVendor,
   isCustomer,

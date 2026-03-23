@@ -7,10 +7,20 @@ import { useSelector } from 'react-redux';
 
 // Import screens
 import HeroScreen from '../screens/HeroScreen';
+import DashboardScreen from '../screens/main/DashboardScreen';
+import BookingsScreen from '../screens/main/BookingsScreen';
+import VendorBookingsScreen from '../screens/main/VendorBookingsScreen';
 import PropertiesScreen from '../screens/main/PropertiesScreen';
 import PropertyDetailsScreen from '../screens/main/PropertyDetailsScreen';
 import AddPropertyScreen from '../screens/main/AddPropertyScreen';
+import EditPropertyScreen from '../screens/main/EditPropertyScreen';
+import ListingSuccessScreen from '../screens/main/ListingSuccessScreen';
 import ProfileScreen from '../screens/ProfileScreen';
+import EquipmentBrowseScreen from '../screens/EquipmentBrowseScreen';
+import EquipmentDetailsScreen from '../screens/EquipmentDetailsScreen';
+import BookingRequestScreen from '../screens/BookingRequestScreen';
+import BookingDetailsScreen from '../screens/BookingDetailsScreen';
+import PaymentScreen from '../screens/PaymentScreen';
 import ContractListScreen from '../screens/contracts/ContractListScreen';
 import ContractDetailsScreen from '../screens/contracts/ContractDetailsScreen';
 import CreateContractScreen from '../screens/contracts/CreateContractScreen';
@@ -27,6 +37,8 @@ import DisputesListScreen from '../screens/disputes/DisputesListScreen';
 import DisputeDetailsScreen from '../screens/disputes/DisputeDetailsScreen';
 import AdminDisputesScreen from '../screens/disputes/AdminDisputesScreen';
 import NotificationsListScreen from '../screens/notifications/NotificationsListScreen';
+import ConversationsListScreen from '../screens/messages/ConversationsListScreen';
+import ChatScreen from '../screens/messages/ChatScreen';
 import AuditLogScreen from '../screens/audit/AuditLogScreen';
 import ReportsScreen from '../screens/reports/ReportsScreen';
 import PerformanceSheetReport from '../screens/reports/PerformanceSheetReport';
@@ -35,6 +47,15 @@ import WorkingHoursReport from '../screens/reports/WorkingHoursReport';
 import AdminDashboardScreen from '../screens/admin/AdminDashboardScreen';
 import UserManagementScreen from '../screens/admin/UserManagementScreen';
 import AdminGuideScreen from '../screens/admin/AdminGuideScreen';
+import EquipmentVerificationScreen from '../screens/admin/EquipmentVerificationScreen';
+import CategoryManagementScreen from '../screens/admin/CategoryManagementScreen';
+import PaymentOversightScreen from '../screens/admin/PaymentOversightScreen';
+import ComplianceControlScreen from '../screens/admin/ComplianceControlScreen';
+import AnalyticsDashboardScreen from '../screens/admin/AnalyticsDashboardScreen';
+import CorporateRegistrationScreen from '../screens/corporate/CorporateRegistrationScreen';
+import BulkRentalScreen from '../screens/corporate/BulkRentalScreen';
+import CorporateDashboardScreen from '../screens/corporate/CorporateDashboardScreen';
+import CorporateInvoicesScreen from '../screens/corporate/CorporateInvoicesScreen';
 
 // Import role utility functions
 import { isAdmin, isLessee, isLessor } from '../utils/roleUtils';
@@ -49,7 +70,27 @@ function HomeStack() {
     <Stack.Navigator>
       <Stack.Screen 
         name="Home" 
-        component={HeroScreen} 
+        component={EquipmentBrowseScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="EquipmentDetails" 
+        component={EquipmentDetailsScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="BookingRequest" 
+        component={BookingRequestScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="BookingDetails" 
+        component={BookingDetailsScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="Payment" 
+        component={PaymentScreen} 
         options={{ headerShown: false }} 
       />
       <Stack.Screen 
@@ -80,6 +121,11 @@ function PropertiesStack() {
         component={PropertyDetailsScreen} 
         options={{ headerShown: false }} 
       />
+      <Stack.Screen 
+        name="EditProperty" 
+        component={EditPropertyScreen} 
+        options={{ headerShown: false }} 
+      />
     </Stack.Navigator>
   );
 }
@@ -92,6 +138,11 @@ function AddPropertyStack() {
         name="AddProperty" 
         component={AddPropertyScreen} 
         options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="ListingSuccess" 
+        component={ListingSuccessScreen} 
+        options={{ headerShown: false, gestureEnabled: false }} 
       />
     </Stack.Navigator>
   );
@@ -243,6 +294,27 @@ function NotificationsStack() {
   );
 }
 
+// Messages Stack
+function MessagesStack() {
+  return (
+    <Stack.Navigator>
+      <Stack.Screen 
+        name="ConversationsList" 
+        component={ConversationsListScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="ChatScreen" 
+        component={ChatScreen} 
+        options={{ 
+          headerShown: true,
+          headerBackTitle: 'Back',
+        }} 
+      />
+    </Stack.Navigator>
+  );
+}
+
 // Reports Stack
 function ReportsStack() {
   return (
@@ -285,6 +357,46 @@ function AdminDashboardStack() {
         component={AdminGuideScreen} 
         options={{ headerShown: false }} 
       />
+      <Stack.Screen 
+        name="UserManagement" 
+        component={UserManagementScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="AuditLog" 
+        component={AuditLogScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="AdminDisputes" 
+        component={AdminDisputesScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="EquipmentVerification" 
+        component={EquipmentVerificationScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="CategoryManagement" 
+        component={CategoryManagementScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="PaymentOversight" 
+        component={PaymentOversightScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="ComplianceControl" 
+        component={ComplianceControlScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="AnalyticsDashboard" 
+        component={AnalyticsDashboardScreen} 
+        options={{ headerShown: false }} 
+      />
     </Stack.Navigator>
   );
 }
@@ -302,6 +414,154 @@ function UserManagementStack() {
   );
 }
 
+// Dashboard Stack (for customers/vendors)
+function DashboardStack() {
+  return (
+    <Stack.Navigator>
+      <Stack.Screen 
+        name="Dashboard" 
+        component={DashboardScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="Bookings" 
+        component={BookingsScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="VendorBookings" 
+        component={VendorBookingsScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="BookingDetails" 
+        component={BookingDetailsScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="Payment" 
+        component={PaymentScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="Contracts" 
+        component={ContractListScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="ContractDetails" 
+        component={ContractDetailsScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="CreateContract" 
+        component={CreateContractScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="Insurance" 
+        component={InsuranceListScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="InsuranceDetails" 
+        component={InsuranceDetailsScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="AddClaim" 
+        component={AddClaimScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="Disputes" 
+        component={DisputesListScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="DisputeDetails" 
+        component={DisputeDetailsScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="Machinery" 
+        component={MachineryListScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="MachineryDetails" 
+        component={MachineryDetailsScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="AddMaintenance" 
+        component={AddMaintenanceScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="AddPerformance" 
+        component={AddPerformanceScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="Reports" 
+        component={ReportsScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="PaymentHistoryReport" 
+        component={PaymentHistoryReport} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="PerformanceSheetReport" 
+        component={PerformanceSheetReport} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="WorkingHoursReport" 
+        component={WorkingHoursReport} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="Payments" 
+        component={PaymentListScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="PaymentDetails" 
+        component={PaymentDetailsScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="Notifications" 
+        component={NotificationsListScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="CorporateRegistration" 
+        component={CorporateRegistrationScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="BulkRental" 
+        component={BulkRentalScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="CorporateDashboard" 
+        component={CorporateDashboardScreen} 
+        options={{ headerShown: false }} 
+      />
+      <Stack.Screen 
+        name="CorporateInvoices" 
+        component={CorporateInvoicesScreen} 
+        options={{ headerShown: false }} 
+      />
+    </Stack.Navigator>
+  );
+}
+
 // Customer (Lessee) Tab Navigator
 function CustomerTabNavigator() {
   return (
@@ -310,7 +570,9 @@ function CustomerTabNavigator() {
         tabBarIcon: ({ focused, color, size }) => {
           let iconName;
           
-          if (route.name === 'HomeTab') {
+          if (route.name === 'DashboardTab') {
+            iconName = 'view-dashboard';
+          } else if (route.name === 'HomeTab') {
             iconName = 'home';
           } else if (route.name === 'AddPropertyTab') {
             iconName = 'plus-circle';
@@ -318,6 +580,8 @@ function CustomerTabNavigator() {
             iconName = 'view-list';
           } else if (route.name === 'ProfileTab') {
             iconName = 'account';
+          } else if (route.name === 'MessagesTab') {
+            iconName = 'message';
           }
           
           return (
@@ -328,7 +592,7 @@ function CustomerTabNavigator() {
             />
           );
         },
-        tabBarActiveTintColor: '#9b59b6',
+        tabBarActiveTintColor: '#FF9800',
         tabBarInactiveTintColor: 'gray',
         headerShown: false,
         tabBarStyle: {
@@ -344,10 +608,18 @@ function CustomerTabNavigator() {
       })}
     >
       <Tab.Screen 
+        name="DashboardTab" 
+        component={DashboardStack} 
+        options={{ 
+          title: 'Dashboard',
+          tabBarTestID: 'dashboard-tab'
+        }} 
+      />
+      <Tab.Screen 
         name="HomeTab" 
         component={HomeStack} 
         options={{ 
-          title: 'Home',
+          title: 'Browse',
           tabBarTestID: 'home-tab'
         }} 
       />
@@ -355,7 +627,7 @@ function CustomerTabNavigator() {
         name="AddPropertyTab" 
         component={AddPropertyStack} 
         options={{ 
-          title: 'Add Property',
+          title: 'Add',
           tabBarTestID: 'add-property-tab'
         }} 
       />
@@ -373,6 +645,14 @@ function CustomerTabNavigator() {
         options={{ 
           title: 'Profile',
           tabBarTestID: 'profile-tab'
+        }} 
+      />
+      <Tab.Screen 
+        name="MessagesTab" 
+        component={MessagesStack} 
+        options={{ 
+          title: 'Messages',
+          tabBarTestID: 'messages-tab'
         }} 
       />
     </Tab.Navigator>
@@ -401,10 +681,10 @@ function AdminTabNavigator() {
             iconName = 'tools';
           } else if (route.name === 'NotificationsTab') {
             iconName = 'bell';
+          } else if (route.name === 'MessagesTab') {
+            iconName = 'message';
           } else if (route.name === 'ReportsTab') {
             iconName = 'chart-bar';
-          } else if (route.name === 'UserManagementTab') {
-            iconName = 'account-multiple';
           }
           
           return (
@@ -415,7 +695,7 @@ function AdminTabNavigator() {
             />
           );
         },
-        tabBarActiveTintColor: '#9b59b6',
+        tabBarActiveTintColor: '#FF9800',
         tabBarInactiveTintColor: 'gray',
         headerShown: false,
         tabBarStyle: {
@@ -487,19 +767,19 @@ function AdminTabNavigator() {
         }} 
       />
       <Tab.Screen 
+        name="MessagesTab" 
+        component={MessagesStack} 
+        options={{ 
+          title: 'Messages',
+          tabBarTestID: 'messages-tab'
+        }} 
+      />
+      <Tab.Screen 
         name="ReportsTab" 
         component={ReportsStack} 
         options={{ 
           title: 'Reports',
           tabBarTestID: 'reports-tab'
-        }} 
-      />
-      <Tab.Screen 
-        name="UserManagementTab" 
-        component={UserManagementStack} 
-        options={{ 
-          title: 'Users',
-          tabBarTestID: 'users-tab'
         }} 
       />
     </Tab.Navigator>
@@ -511,9 +791,31 @@ export default function MainAppNavigator() {
   const { userInfo } = useSelector(state => state.user);
   
   // Determine which navigator to show based on user role
+  // Admin gets full admin dashboard
   if (isAdmin(userInfo)) {
     return <AdminTabNavigator />;
-  } else {
+  }
+  
+  // Support staff gets admin dashboard (with limited permissions handled in components)
+  if (userInfo?.role === 'support') {
+    return <AdminTabNavigator />;
+  }
+  
+  // Vendor gets customer navigator (can list equipment and manage bookings)
+  if (userInfo?.role === 'vendor') {
     return <CustomerTabNavigator />;
   }
+  
+  // Corporate gets customer navigator (can book with special features)
+  if (userInfo?.role === 'corporate') {
+    return <CustomerTabNavigator />;
+  }
+  
+  // Customer gets customer navigator
+  if (userInfo?.role === 'customer') {
+    return <CustomerTabNavigator />;
+  }
+  
+  // Default to customer navigator for any other case
+  return <CustomerTabNavigator />;
 }
